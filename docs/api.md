@@ -318,10 +318,11 @@ The colours are MangoHud's.
 
 ## GL state
 
-Everything is created in `spo_init`: one buffer, one shader and a 256×256
-atlas. The atlas holds one font size and the controller glyphs of the menu,
-drawn at that size into the cells the font leaves free. It is uploaded again
-when the size changes. Each frame saves the state below, draws once and restores it:
+Everything is created in `spo_init`: three buffers used in turn, one shader and a
+256×256 atlas. A changed mesh goes into the buffer drawn three frames earlier; the
+frame graph comes from a uniform array. The atlas holds one font size and the
+controller glyphs of the menu, drawn at that size into the cells the font leaves
+free. It is uploaded again when the size changes. Each frame saves the state below, draws once and restores it:
 - program, texture unit 0 and its sampler;
 - buffers, VAO and vertex attributes; on ES3, uniform buffer binding 0;
 - blend state, enables, viewport and color mask;

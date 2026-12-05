@@ -24,7 +24,6 @@ typedef struct {
     uint32_t font;
 } spo_mesh;
 #define SPO_ATLAS 256
-#define SPO_ATLAS_GRAPH_ROW (SPO_ATLAS - 1)
 #define SPO_ATLAS_SOLID_X 255
 #define SPO_ATLAS_SOLID_Y 254
 typedef struct {

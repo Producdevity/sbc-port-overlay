@@ -8,7 +8,7 @@
 #include <stdlib.h>
 #include <string.h>
 static int no_vao, es3, fail_mode;
-static int rendering, draw_calls, upload_calls, texture_calls, texture_width, font_upload;
+static int rendering, draw_calls, upload_calls, texture_calls, font_upload, bar_uploads;
 static size_t upload_bytes;
 static void draw_arrays(GLenum mode, GLint first, GLsizei count) {
     if (rendering)
@@ -26,12 +26,25 @@ static void texture_subimage(GLenum target, GLint level, GLint x, GLint y, GLsiz
                              GLenum format, GLenum type, const void *data) {
     if (rendering) {
         texture_calls++;
-        texture_width = w;
-        assert((y == SPO_ATLAS_GRAPH_ROW && h == 1) ||
-               (font_upload && ((x == 0 && w == SPO_ATLAS) ||
-                                (x >= 0 && w > 0 && x + w <= SPO_ATLAS && y + h <= SPO_ATLAS_SOLID_Y - 1))));
+        assert(font_upload && ((x == 0 && w == SPO_ATLAS) ||
+                               (x == SPO_ATLAS_SOLID_X - 1 && y == SPO_ATLAS_SOLID_Y - 1) ||
+                               (x >= 0 && w > 0 && x + w <= SPO_ATLAS && y + h <= SPO_ATLAS_SOLID_Y - 1)));
     }
     glTexSubImage2D(target, level, x, y, w, h, format, type, data);
+}
+/* Only a font change may write the atlas, and it first gives the atlas new storage. */
+static void texture_image(GLenum target, GLint level, GLint internal, GLsizei w, GLsizei h,
+                          GLint border, GLenum format, GLenum type, const void *data) {
+    if (rendering) {
+        assert(font_upload && !data && w == SPO_ATLAS && h == SPO_ATLAS);
+        texture_calls++;
+    }
+    glTexImage2D(target, level, internal, w, h, border, format, type, data);
+}
+static void uniform4fv(GLint location, GLsizei count, const GLfloat *value) {
+    if (rendering)
+        bar_uploads++;
+    glUniform4fv(location, count, value);
 }
 static void buffer_data(GLenum target, GLsizeiptr size, const void *data, GLenum usage) {
     assert(!rendering);
@@ -43,7 +56,7 @@ static void finish(void) {
 }
 static spo_result frame(uint32_t width, uint32_t height) {
     rendering = 1;
-    draw_calls = upload_calls = texture_calls = texture_width = 0;
+    draw_calls = upload_calls = texture_calls = bar_uploads = 0;
     upload_bytes = 0;
     spo_result result = spo_frame(width, height);
     rendering = 0;
@@ -100,6 +113,8 @@ static void *resolve(const char *name, void *user) {
     INTERCEPT("glDrawArrays", draw_arrays)
     INTERCEPT("glBufferSubData", buffer_subdata)
     INTERCEPT("glTexSubImage2D", texture_subimage)
+    INTERCEPT("glTexImage2D", texture_image)
+    INTERCEPT("glUniform4fv", uniform4fv)
     INTERCEPT("glBufferData", buffer_data)
     INTERCEPT("glFinish", finish)
 #undef INTERCEPT
@@ -471,7 +486,7 @@ int main(int argc, char **argv) {
     assert(pixel[1] > 160 && pixel[1] > pixel[0] + 30);
     assert(frame(640, 480) == SPO_OK);
     assert(draw_calls == 1 && upload_calls == 0);
-    assert(texture_calls == 1 && texture_width == 1);
+    assert(texture_calls == 0 && bar_uploads == 1);
     /* Every bar reaches the screen as the ring turns. */
     spo_reset_timing();
     for (i = 0; i < 520; i++) {
@@ -488,11 +503,11 @@ int main(int argc, char **argv) {
     spo->mesh.graph_version++;
     spo->mesh.graph_head = (spo->mesh.graph_head + 1) % 120;
     rendering = 1;
-    texture_calls = upload_calls = draw_calls = 0;
+    texture_calls = upload_calls = draw_calls = bar_uploads = 0;
     uint32_t draws = 0;
     assert(spo_backend_draw(&spo->mesh, 640, 480, &draws) == SPO_OK);
     rendering = 0;
-    assert(draws == 1 && draw_calls == 1 && !texture_calls && !upload_calls);
+    assert(draws == 1 && draw_calls == 1 && !texture_calls && !upload_calls && !bar_uploads);
     assert(glGetError() == GL_NO_ERROR);
     assert(spo_preset_set(0) == SPO_OK);
     take(&before);

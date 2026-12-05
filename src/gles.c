@@ -26,7 +26,7 @@ typedef ptrdiff_t GLsizeiptr, GLintptr;
       (GLenum, GLint, GLint, GLsizei, GLsizei, GLint, GLenum, GLenum, const void *))               \
     X(void, TexSubImage2D,                                                                         \
       (GLenum, GLint, GLint, GLint, GLsizei, GLsizei, GLenum, GLenum, const void *))               \
-    X(void, Uniform3f, (GLint, GLfloat, GLfloat, GLfloat))                                         \
+    X(void, Uniform4fv, (GLint, GLsizei, const GLfloat *))                                         \
     X(void, GenFramebuffers, (GLsizei, GLuint *))                                                  \
     X(void, DeleteFramebuffers, (GLsizei, const GLuint *))                                         \
     X(void, BindFramebuffer, (GLenum, GLuint))                                                     \
@@ -72,6 +72,7 @@ typedef ptrdiff_t GLsizeiptr, GLintptr;
     X(void, ColorMask, (GLboolean, GLboolean, GLboolean, GLboolean))                               \
     X(void, DrawArrays, (GLenum, GLint, GLsizei))
 #define DECL(ret, name, args) ret(*name) args;
+enum { GRAPH_COLUMNS = 120 };
 struct spo_gl {
     spo_get_proc_fn get_proc;
     void *get_user;
@@ -87,16 +88,20 @@ struct spo_gl {
     void (*BindBufferRange)(GLenum, GLuint, GLuint, GLintptr, GLsizeiptr);
     GLuint (*GetUniformBlockIndex)(GLuint, const char *);
     void (*UniformBlockBinding)(GLuint, GLuint, GLuint);
-    GLuint program, texture, buffer, vao;
-    GLint viewport_uniform, texture_uniform, graph_uniform;
+    GLuint program, texture, buffers[3], vao;
+    GLint viewport_uniform, texture_uniform, graph_uniform, bars_uniform;
     uint32_t graph_head, graph_count, graph_scale, graph_epoch, graph_version, font;
     int es3, sample_mask, unpack_subimage;
     uint32_t width, height, stride, slot, attribute_slot;
-    uint32_t cached_revision, slot_count[3];
-    spo_mesh cached_mesh;
-    uint32_t packed[SPO_QUADS * 4];
+    uint32_t cached_revision, cached_count, slot_count[3], draw_count;
+    int32_t graph_first;
+    GLfloat graph[2], bars[GRAPH_COLUMNS * 2];
     union {
-        spo_vertex vertices[3][SPO_QUADS * 6];
+        spo_vertex vertices[(SPO_QUADS + GRAPH_COLUMNS - 1) * 6];
+        uint32_t quads[SPO_QUADS * 4];
+    } staged;
+    union {
+        spo_vertex vertices[3][(SPO_QUADS + GRAPH_COLUMNS - 1) * 6];
         uint32_t quads[3][SPO_QUADS * 4];
     } uploaded;
 };
@@ -291,12 +296,18 @@ static void texture_parameters(spo_gl *g) {
     g->TexParameteri(TEXTURE_2D, 0x2803, 0x812f);
 }
 static int warmup(spo_gl *, gl_state *);
-static void upload_font(spo_gl *g, uint32_t size) {
+/* Respecifying the whole atlas gives it new storage, so a queued frame keeps the old glyphs. */
+static void upload_atlas(spo_gl *g, uint32_t size) {
+    static const uint8_t solid[16] = {255, 255, 255, 255, 255, 255, 255, 255,
+                                      255, 255, 255, 255, 255, 255, 255, 255};
     uint8_t band[SPO_ATLAS * 16 * 4];
     const spo_font_info *f = spo_font_get(size);
     GLint unpack[5] = {0};
     uint32_t y;
     unpack_capture(g, unpack);
+    g->TexImage2D(TEXTURE_2D, 0, 0x1908, SPO_ATLAS, SPO_ATLAS, 0, 0x1908, 0x1401, NULL);
+    g->TexSubImage2D(TEXTURE_2D, 0, SPO_ATLAS_SOLID_X - 1, SPO_ATLAS_SOLID_Y - 1, 2, 2, 0x1908,
+                     0x1401, solid);
     for (y = 0; y < (uint32_t)f->grid_h; y += 16) {
         uint32_t rows = (uint32_t)f->grid_h - y < 16 ? (uint32_t)f->grid_h - y : 16;
         spo_font_band(size, y, rows, band);
@@ -313,26 +324,50 @@ static void upload_font(spo_gl *g, uint32_t size) {
     unpack_restore(g, unpack);
     g->font = size < 1 ? 1 : size > 4 ? 4 : size;
 }
+#define STR2(x) #x
+#define STR(x) STR2(x)
+#define SOLID "vec2(" STR(SPO_ATLAS_SOLID_X) ".," STR(SPO_ATLAS_SOLID_Y) ".)/256."
+#define RGB "c.rgb=vec3(floor(d.y/65536.),mod(floor(d.y/256.),256.),mod(d.y,256.))/255.;"
 spo_gl *spo_gl_create(spo_get_proc_fn get_proc, void *user, uint32_t font) {
     spo_gl *g = calloc(1, sizeof(*g));
     gl_state state;
-    int major = 2, minor = 0, unpack_saved = 0;
+    int major = 2, minor = 0;
     const char *version, *extensions;
     GLuint vertex = 0, fragment = 0;
-    GLint ok = 0, unpack[5] = {0};
-    const char *vs =
-        "attribute vec2 p;attribute vec2 uv;attribute vec4 color;uniform vec2 size;varying vec2 "
-        "t;varying vec4 c;void "
-        "main(){gl_Position=vec4(p.x*2.0/size.x-1.0,1.0-p.y*2.0/size.y,0.0,1.0);t=uv;c=color;}";
-    const char *fragment_body =
-        "void main(){vec3 rgb=c.rgb;float a;if(t.x<0.){float column=floor(-t.x-1.);"
-        "if(column<120.-graph.y)discard;"
-        "float slot=column+graph.x;if(slot>=120.)slot-=120.;"
-        "vec4 d=SAMPLE(atlas,vec2((slot+.5)/256.,255.5/256.));"
-        "float h=floor(d.r*255.+.5);if(h<=(1.-t.y)*graph.z)discard;"
-        "rgb=d.gba;a=c.a;"
-        "}else{a=SAMPLE(atlas,t).a*c.a;}OUTPUT=vec4(rgb*a,a);}";
-    char fragment_source[2048];
+    GLint ok = 0;
+    /* Graph bars are geometry sized from a uniform array, so a new frame time never writes a
+       texture or buffer an earlier frame may still be reading. Each vec4 holds two bars as
+       (height in pixels, 0xRRGGBB). */
+    static const char vs2[] =
+        "attribute vec2 p;attribute vec2 uv;attribute vec4 color;uniform vec2 size;"
+        "uniform vec2 graph;uniform vec4 bars[60];varying vec2 t;varying vec4 c;"
+        "void main(){vec2 q=p;t=uv;c=color;"
+        "if(uv.x<0.){float bar=-uv.x-1.;vec4 e=bars[int(bar*.5)];vec2 d=mod(bar,2.)<.5?e.xy:e.zw;"
+        "if(uv.y<.5)q.y+=graph.y-d.x;t=" SOLID ";" RGB "}"
+        "gl_Position=vec4(q.x*2.0/size.x-1.0,1.0-q.y*2.0/size.y,0.0,1.0);}";
+    static const char vs3[] =
+        "#version 300 es\nprecision highp float;precision highp int;"
+        "layout(std140) uniform Mesh {uvec4 quads[1024];};uniform vec2 size;uniform vec2 graph;"
+        "uniform vec4 bars[60];out mediump vec2 t;out lowp vec4 c;"
+        "void main(){int v=gl_VertexID,g=int(graph.x),bar=-1;"
+        "if(g>=0&&v>=g){if(v<g+720){bar=(v-g)/6;v=g+(v-g)%6;}else v-=714;}"
+        "uvec4 q=quads[v/6];int k=v%6;"
+        "vec2 corner=vec2(k==2||k==4||k==5?1.:0.,k==1||k==2||k==4?1.:0.);"
+        "vec2 a=vec2(q.x&65535u,q.x>>16),b=vec2(q.y&65535u,q.y>>16);"
+        "c=vec4(q.w&255u,(q.w>>8)&255u,(q.w>>16)&255u,q.w>>24)/255.;"
+        "if(bar>=0){vec4 e=bars[bar/2];vec2 d=bar%2==0?e.xy:e.zw;"
+        "float x0=a.x+(b.x-a.x)*float(bar)/120.,x1=a.x+(b.x-a.x)*float(bar+1)/120.;"
+        "a=vec2(x0,b.y-d.x);b.x=x1;t=" SOLID ";" RGB "}"
+        "else t=mix(vec2(q.z&255u,(q.z>>8)&255u),vec2((q.z>>16)&255u,q.z>>24),corner)/256.;"
+        "vec2 p=mix(a,b,corner);"
+        "gl_Position=vec4(p.x*2./size.x-1.,1.-p.y*2./size.y,0.,1.);}";
+    static const char fs2[] =
+        "precision mediump float;uniform sampler2D atlas;varying vec2 t;varying vec4 c;"
+        "void main(){float a=texture2D(atlas,t).a*c.a;gl_FragColor=vec4(c.rgb*a,a);}";
+    static const char fs3[] =
+        "#version 300 es\nprecision mediump float;uniform sampler2D atlas;"
+        "in mediump vec2 t;in lowp vec4 c;out vec4 output_color;"
+        "void main(){float a=texture(atlas,t).a*c.a;output_color=vec4(c.rgb*a,a);}";
     if (!g)
         return NULL;
     g->get_proc = get_proc;
@@ -393,36 +428,8 @@ spo_gl *spo_gl_create(spo_get_proc_fn get_proc, void *user, uint32_t font) {
         g->GenVertexArrays(1, &g->vao);
     if (g->GenVertexArrays && !g->vao)
         goto resource_failure;
-    if (g->es3) {
-        const char *vertex3 = "#version 300 es\nprecision highp float;precision highp int;"
-                              "layout(std140) uniform Mesh {uvec4 quads[1024];};uniform vec2 size;"
-                              "out mediump vec2 t;out lowp vec4 c;"
-                              "void main(){uvec4 q=quads[gl_VertexID/6];int k=gl_VertexID%6;"
-                              "vec2 corner=vec2(k==2||k==4||k==5?1.:0.,k==1||k==2||k==4?1.:0.);"
-                              "vec2 a=vec2(q.x&65535u,q.x>>16),b=vec2(q.y&65535u,q.y>>16);"
-                              "vec2 p=mix(a,b,corner);"
-                              "if(q.z==0xffffffffu)t=mix(vec2(-1.,0.),vec2(-121.,1.),corner);"
-                              "else t=mix(vec2(q.z&255u,(q.z>>8)&255u),"
-                              "vec2((q.z>>16)&255u,q.z>>24),corner)/vec2(256.);"
-                              "c=vec4(q.w&255u,(q.w>>8)&255u,(q.w>>16)&255u,q.w>>24)/255.;"
-                              "gl_Position=vec4(p.x*2./size.x-1.,1.-p.y*2./size.y,0.,1.);}";
-        snprintf(
-            fragment_source, sizeof(fragment_source),
-            "#version 300 es\nprecision mediump float;uniform sampler2D atlas;uniform vec3 graph;"
-            "in mediump vec2 t;in lowp vec4 c;out vec4 output_color;\n"
-            "#define SAMPLE texture\n#define OUTPUT output_color\n%s",
-            fragment_body);
-        /* Enabled ES3 arrays can destroy unqueryable typed current attributes. */
-        vertex = shader(g, 0x8b31, vertex3);
-    } else {
-        snprintf(fragment_source, sizeof(fragment_source),
-                 "precision mediump float;uniform sampler2D atlas;uniform vec3 graph;"
-                 "varying vec2 t;varying vec4 c;\n"
-                 "#define SAMPLE texture2D\n#define OUTPUT gl_FragColor\n%s",
-                 fragment_body);
-        vertex = shader(g, 0x8b31, vs);
-    }
-    fragment = shader(g, 0x8b30, fragment_source);
+    vertex = shader(g, 0x8b31, g->es3 ? vs3 : vs2);
+    fragment = shader(g, 0x8b30, g->es3 ? fs3 : fs2);
     if (vertex && fragment) {
         g->program = g->CreateProgram();
     }
@@ -444,42 +451,36 @@ spo_gl *spo_gl_create(spo_get_proc_fn get_proc, void *user, uint32_t font) {
     g->viewport_uniform = g->GetUniformLocation(g->program, "size");
     g->texture_uniform = g->GetUniformLocation(g->program, "atlas");
     g->graph_uniform = g->GetUniformLocation(g->program, "graph");
+    g->bars_uniform = g->GetUniformLocation(g->program, "bars");
+    if (g->bars_uniform < 0)
+        goto resource_failure;
     g->cached_revision = UINT32_MAX;
     g->attribute_slot = UINT32_MAX;
     g->graph_epoch = UINT32_MAX;
     g->graph_count = UINT32_MAX;
-    g->stride = (uint32_t)sizeof(((spo_mesh *)0)->vertices);
+    g->graph_first = -1;
+    g->stride = (uint32_t)sizeof(g->staged.vertices);
     if (g->es3) {
-        GLint alignment = 0;
         GLuint block = g->GetUniformBlockIndex(g->program, "Mesh");
-        g->GetIntegerv(0x8a34, &alignment);
-        if (alignment <= 0 || alignment > 1048576 || block == 0xffffffffu)
+        if (block == 0xffffffffu)
             goto resource_failure;
-        g->stride = (16384u + (uint32_t)alignment - 1) / (uint32_t)alignment * (uint32_t)alignment;
+        g->stride = (uint32_t)sizeof(g->staged.quads);
         g->UniformBlockBinding(g->program, block, 0);
     }
-    g->GenBuffers(1, &g->buffer);
-    if (!g->buffer)
-        goto resource_failure;
-    g->BindBuffer(g->es3 ? 0x8a11 : ARRAY_BUFFER, g->buffer);
-    g->BufferData(g->es3 ? 0x8a11 : ARRAY_BUFFER, (GLsizeiptr)g->stride * 3, NULL, 0x88e8);
-    unpack_capture(g, unpack);
-    unpack_saved = 1;
+    /* One buffer per ring slot: an update never touches storage a queued frame reads. */
+    g->GenBuffers(3, g->buffers);
+    for (int i = 0; i < 3; i++) {
+        if (!g->buffers[i])
+            goto resource_failure;
+        g->BindBuffer(g->es3 ? 0x8a11 : ARRAY_BUFFER, g->buffers[i]);
+        g->BufferData(g->es3 ? 0x8a11 : ARRAY_BUFFER, (GLsizeiptr)g->stride, NULL, 0x88e8);
+    }
     g->GenTextures(1, &g->texture);
     if (!g->texture)
         goto resource_failure;
     g->BindTexture(TEXTURE_2D, g->texture);
     texture_parameters(g);
-    g->TexImage2D(TEXTURE_2D, 0, 0x1908, SPO_ATLAS, SPO_ATLAS, 0, 0x1908, 0x1401, NULL);
-    {
-        static const uint8_t solid[16] = {255, 255, 255, 255, 255, 255, 255, 255,
-                                          255, 255, 255, 255, 255, 255, 255, 255};
-        g->TexSubImage2D(TEXTURE_2D, 0, SPO_ATLAS_SOLID_X - 1, SPO_ATLAS_SOLID_Y - 1, 2, 2, 0x1908,
-                         0x1401, solid);
-    }
-    upload_font(g, font);
-    unpack_restore(g, unpack);
-    unpack_saved = 0;
+    upload_atlas(g, font);
     g->UseProgram(g->program);
     g->Uniform1i(g->texture_uniform, 0);
     if (!warmup(g, &state))
@@ -487,8 +488,6 @@ spo_gl *spo_gl_create(spo_get_proc_fn get_proc, void *user, uint32_t font) {
     restore(g, &state);
     return g;
 resource_failure:
-    if (unpack_saved)
-        unpack_restore(g, unpack);
     restore(g, &state);
     spo_gl_destroy(g, 0);
     return NULL;
@@ -507,8 +506,9 @@ void spo_gl_destroy(spo_gl *g, int lost) {
             g->DeleteProgram(g->program);
         if (g->texture)
             g->DeleteTextures(1, &g->texture);
-        if (g->buffer)
-            g->DeleteBuffers(1, &g->buffer);
+        for (int i = 0; i < 3; i++)
+            if (g->buffers[i])
+                g->DeleteBuffers(1, &g->buffers[i]);
         if (g->vao)
             g->DeleteVertexArrays(1, &g->vao);
     }
@@ -557,32 +557,49 @@ static void prepare(spo_gl *g, gl_state *state, uint32_t width, uint32_t height)
 static uint32_t pair(float a, float b) {
     return (uint32_t)a | ((uint32_t)b << 16);
 }
-static void pack_mesh(spo_gl *g, const spo_mesh *mesh) {
+/* Stages the mesh for the GPU and returns its quad count. ES3 keeps the graph as one quad that the
+   vertex shader widens into the bars; ES2 has no vertex IDs, so each bar is a quad here. */
+static uint32_t stage_mesh(spo_gl *g, const spo_mesh *mesh) {
+    uint32_t n = 0;
+    g->graph_first = -1;
     for (uint32_t i = 0; i < mesh->count; i += 6) {
         const spo_vertex *a = mesh->vertices + i, *b = a + 2;
-        if (i < g->cached_mesh.count && !memcmp(a, g->cached_mesh.vertices + i, sizeof(*a)) &&
-            !memcmp(b, g->cached_mesh.vertices + i + 2, sizeof(*b)))
-            continue;
-        uint32_t *out = g->packed + i / 6 * 4;
-        out[0] = pair(a->x, a->y);
-        out[1] = pair(b->x, b->y);
-        out[2] = a->u < 0 ? UINT32_MAX
-                          : (uint32_t)(a->u * 256) | ((uint32_t)(a->v * 256) << 8) |
-                                ((uint32_t)(b->u * 256) << 16) | ((uint32_t)(b->v * 256) << 24);
-        out[3] = (uint32_t)a->color[0] | ((uint32_t)a->color[1] << 8) |
-                 ((uint32_t)a->color[2] << 16) | ((uint32_t)a->color[3] << 24);
+        if (a->u < 0 && g->graph_first < 0)
+            g->graph_first = (int32_t)i;
+        if (g->es3) {
+            uint32_t *out = g->staged.quads + n++ * 4;
+            out[0] = pair(a->x, a->y);
+            out[1] = pair(b->x, b->y);
+            out[2] = a->u < 0 ? UINT32_MAX
+                              : (uint32_t)(a->u * 256) | ((uint32_t)(a->v * 256) << 8) |
+                                    ((uint32_t)(b->u * 256) << 16) |
+                                    ((uint32_t)(b->v * 256) << 24);
+            out[3] = (uint32_t)a->color[0] | ((uint32_t)a->color[1] << 8) |
+                     ((uint32_t)a->color[2] << 16) | ((uint32_t)a->color[3] << 24);
+        } else if (a->u < 0) {
+            static const float corners[6][2] = {{0, 0}, {0, 1}, {1, 1}, {0, 0}, {1, 1}, {1, 0}};
+            float width = b->x - a->x;
+            for (uint32_t bar = 0; bar < GRAPH_COLUMNS; bar++, n++)
+                for (int k = 0; k < 6; k++) {
+                    float column = (float)bar + corners[k][0];
+                    g->staged.vertices[n * 6 + (uint32_t)k] = (spo_vertex){
+                        a->x + width * column / GRAPH_COLUMNS, corners[k][1] ? b->y : a->y,
+                        -1.0f - (float)bar, corners[k][1], {a->color[0], a->color[1], a->color[2], a->color[3]}};
+                }
+        } else
+            memcpy(g->staged.vertices + n++ * 6, a, 6 * sizeof(spo_vertex));
     }
+    return n;
 }
 static void upload_mesh(spo_gl *g, const spo_mesh *mesh) {
-    if (mesh->revision != g->cached_revision || mesh->count != g->cached_mesh.count) {
-        if (mesh->count != g->cached_mesh.count ||
-            memcmp(mesh->vertices, g->cached_mesh.vertices, mesh->count * sizeof(spo_vertex))) {
+    if (mesh->revision != g->cached_revision || mesh->count != g->cached_count) {
+        uint32_t unit = g->es3 ? 16 : 6 * sizeof(spo_vertex), count = stage_mesh(g, mesh);
+        const uint8_t *data = g->es3 ? (const uint8_t *)g->staged.quads
+                                     : (const uint8_t *)g->staged.vertices;
+        const uint8_t *current = g->es3 ? (const uint8_t *)g->uploaded.quads[g->slot]
+                                        : (const uint8_t *)g->uploaded.vertices[g->slot];
+        if (count != g->slot_count[g->slot] || memcmp(data, current, (size_t)count * unit)) {
             g->slot = (g->slot + 1) % 3;
-            uint32_t unit = g->es3 ? 16 : 6 * sizeof(spo_vertex), count = mesh->count / 6;
-            if (g->es3)
-                pack_mesh(g, mesh);
-            const uint8_t *data =
-                g->es3 ? (const uint8_t *)g->packed : (const uint8_t *)mesh->vertices;
             uint8_t *old = g->es3 ? (uint8_t *)g->uploaded.quads[g->slot]
                                   : (uint8_t *)g->uploaded.vertices[g->slot];
             uint32_t first = 0, end = count;
@@ -594,60 +611,60 @@ static void upload_mesh(spo_gl *g, const spo_mesh *mesh) {
                 end--;
             if (first < end) {
                 GLenum target = g->es3 ? 0x8a11 : ARRAY_BUFFER;
-                g->BindBuffer(target, g->buffer);
-                g->BufferSubData(target, (GLintptr)g->slot * g->stride + first * unit,
-                                 (GLsizeiptr)(end - first) * unit, data + first * unit);
+                g->BindBuffer(target, g->buffers[g->slot]);
+                g->BufferSubData(target, (GLintptr)(first * unit), (GLsizeiptr)(end - first) * unit,
+                                 data + first * unit);
                 memcpy(old + first * unit, data + first * unit, (end - first) * unit);
             }
             g->slot_count[g->slot] = count;
-            memcpy(g->cached_mesh.vertices, mesh->vertices, mesh->count * sizeof(spo_vertex));
-            g->cached_mesh.count = mesh->count;
         }
+        g->draw_count = count * 6 + (g->es3 && g->graph_first >= 0 ? (GRAPH_COLUMNS - 1) * 6 : 0);
         g->cached_revision = mesh->revision;
+        g->cached_count = mesh->count;
     }
     if (g->es3) {
-        g->BindBufferRange(0x8a11, 0, g->buffer, (GLintptr)g->slot * g->stride, 16384);
+        g->BindBufferRange(0x8a11, 0, g->buffers[g->slot], 0, (GLsizeiptr)g->stride);
     } else if (!g->BindVertexArray || g->attribute_slot != g->slot) {
-        g->BindBuffer(ARRAY_BUFFER, g->buffer);
-        uintptr_t base = (uintptr_t)g->slot * g->stride;
+        g->BindBuffer(ARRAY_BUFFER, g->buffers[g->slot]);
         g->VertexAttribPointer(0, 2, 0x1406, 0, sizeof(spo_vertex),
-                               (void *)(base + offsetof(spo_vertex, x)));
+                               (void *)offsetof(spo_vertex, x));
         g->VertexAttribPointer(1, 2, 0x1406, 0, sizeof(spo_vertex),
-                               (void *)(base + offsetof(spo_vertex, u)));
+                               (void *)offsetof(spo_vertex, u));
         g->VertexAttribPointer(2, 4, 0x1401, 1, sizeof(spo_vertex),
-                               (void *)(base + offsetof(spo_vertex, color)));
+                               (void *)offsetof(spo_vertex, color));
         for (int i = 0; i < 3; i++)
             g->EnableVertexAttribArray((GLuint)i);
         g->attribute_slot = g->slot;
     }
 }
+static void set_graph(spo_gl *g, float first, float scale) {
+    if (g->graph[0] != first || g->graph[1] != scale) {
+        g->Uniform2f(g->graph_uniform, first, scale);
+        g->graph[0] = first;
+        g->graph[1] = scale;
+    }
+}
 static void upload_graph(spo_gl *g, const spo_mesh *mesh) {
-    if (!mesh->graph_scale)
+    set_graph(g, (float)g->graph_first, (float)mesh->graph_scale);
+    if (!mesh->graph_scale || g->graph_first < 0)
         return;
-    if (g->graph_epoch != mesh->graph_epoch || g->graph_version != mesh->graph_version) {
-        GLint unpack[5] = {0};
-        int single = g->graph_epoch == mesh->graph_epoch &&
-                     mesh->graph_version == g->graph_version + 1 &&
-                     mesh->graph_head == (g->graph_head + 1) % 120;
-        uint32_t first = single ? (mesh->graph_head + 119) % 120 : 0;
-        size_t bytes = single ? 4 : sizeof(mesh->graph_data);
-        if (memcmp(g->cached_mesh.graph_data[first], mesh->graph_data[first], bytes)) {
-            unpack_capture(g, unpack);
-            g->TexSubImage2D(TEXTURE_2D, 0, (GLint)first, SPO_ATLAS_GRAPH_ROW, single ? 1 : 120, 1,
-                             0x1908, 0x1401, mesh->graph_data[first]);
-            unpack_restore(g, unpack);
-            memcpy(g->cached_mesh.graph_data[first], mesh->graph_data[first], bytes);
+    if (g->graph_epoch != mesh->graph_epoch || g->graph_version != mesh->graph_version ||
+        g->graph_head != mesh->graph_head || g->graph_count != mesh->graph_count) {
+        GLfloat bars[GRAPH_COLUMNS * 2];
+        uint32_t hidden = mesh->graph_count < GRAPH_COLUMNS ? GRAPH_COLUMNS - mesh->graph_count : 0;
+        for (uint32_t column = 0; column < GRAPH_COLUMNS; column++) {
+            const uint8_t *d = mesh->graph_data[(column + mesh->graph_head) % GRAPH_COLUMNS];
+            bars[column * 2] = column < hidden ? 0.0f : (float)d[0];
+            bars[column * 2 + 1] = (float)((uint32_t)d[1] << 16 | (uint32_t)d[2] << 8 | d[3]);
+        }
+        if (memcmp(bars, g->bars, sizeof(bars))) {
+            g->Uniform4fv(g->bars_uniform, GRAPH_COLUMNS / 2, bars);
+            memcpy(g->bars, bars, sizeof(bars));
         }
         g->graph_epoch = mesh->graph_epoch;
         g->graph_version = mesh->graph_version;
-    }
-    if (g->graph_head != mesh->graph_head || g->graph_count != mesh->graph_count ||
-        g->graph_scale != mesh->graph_scale) {
-        g->Uniform3f(g->graph_uniform, (float)mesh->graph_head, (float)mesh->graph_count,
-                     (float)mesh->graph_scale);
         g->graph_head = mesh->graph_head;
         g->graph_count = mesh->graph_count;
-        g->graph_scale = mesh->graph_scale;
     }
 }
 static int warmup(spo_gl *g, gl_state *state) {
@@ -671,38 +688,28 @@ static int warmup(spo_gl *g, gl_state *state) {
     if (g->CheckFramebufferStatus(0x8d40) != 0x8cd5)
         goto done;
     prepare(g, state, 1, 1);
-    g->Uniform3f(g->graph_uniform, 0, 120, 1);
-    if (g->es3) {
-        const uint32_t quads[8] = {0, 0x00010001, 0xfefffeffu, UINT32_MAX,
-                                   0, 0x00010001, UINT32_MAX,  UINT32_MAX};
-        g->BindBuffer(0x8a11, g->buffer);
-        g->BufferSubData(0x8a11, 0, sizeof(quads), quads);
-        g->BindBufferRange(0x8a11, 0, g->buffer, 0, 16384);
-    } else {
-        spo_vertex vertices[12];
+    set_graph(g, 6, 1);
+    {
+        spo_mesh *mesh = calloc(1, sizeof(*mesh));
+        if (!mesh)
+            goto done;
         static const float corners[6][2] = {{0, 0}, {0, 1}, {1, 1}, {0, 0}, {1, 1}, {1, 0}};
         for (int i = 0; i < 12; i++) {
             float x = corners[i % 6][0], y = corners[i % 6][1];
-            vertices[i] = (spo_vertex){x,
-                                       y,
-                                       i < 6 ? 255.0f / 256.0f : -1 - x * 120,
-                                       i < 6 ? 254.0f / 256.0f : y,
-                                       {255, 255, 255, 255}};
+            mesh->vertices[i] = (spo_vertex){x,
+                                             y,
+                                             i < 6 ? 255.0f / 256.0f : -1 - x * 120,
+                                             i < 6 ? 254.0f / 256.0f : y,
+                                             {255, 255, 255, 255}};
         }
-        g->BindBuffer(ARRAY_BUFFER, g->buffer);
-        g->BufferSubData(ARRAY_BUFFER, 0, sizeof(vertices), vertices);
-        g->VertexAttribPointer(0, 2, 0x1406, 0, sizeof(spo_vertex),
-                               (void *)offsetof(spo_vertex, x));
-        g->VertexAttribPointer(1, 2, 0x1406, 0, sizeof(spo_vertex),
-                               (void *)offsetof(spo_vertex, u));
-        g->VertexAttribPointer(2, 4, 0x1401, 1, sizeof(spo_vertex),
-                               (void *)offsetof(spo_vertex, color));
-        for (int i = 0; i < 3; i++)
-            g->EnableVertexAttribArray((GLuint)i);
-        g->attribute_slot = 0;
+        mesh->count = 12;
+        mesh->revision = 1;
+        upload_mesh(g, mesh);
+        free(mesh);
     }
-    g->DrawArrays(0x0004, 0, 12);
+    g->DrawArrays(0x0004, 0, (GLsizei)g->draw_count);
     g->Finish();
+    g->cached_revision = UINT32_MAX;
     ok = 1;
 done:
     if (g->es3) {
@@ -727,10 +734,10 @@ spo_result spo_gl_draw(spo_gl *g, const spo_mesh *mesh, uint32_t width, uint32_t
     capture(g, &state);
     prepare(g, &state, width, height);
     if (mesh->font != g->font && mesh->font >= 1 && mesh->font <= 4)
-        upload_font(g, mesh->font);
+        upload_atlas(g, mesh->font);
     upload_mesh(g, mesh);
     upload_graph(g, mesh);
-    g->DrawArrays(0x0004, 0, (GLsizei)mesh->count);
+    g->DrawArrays(0x0004, 0, (GLsizei)g->draw_count);
     *draws = 1;
     restore(g, &state);
     return SPO_OK;
