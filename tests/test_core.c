@@ -903,7 +903,9 @@ static void sample_metrics(void) {
     steady_history(16.7);
     spo->stats.sample_frames = spo->sampling_stats.sample_frames = 1;
     spo->stats.draw_calls = 1;
-    spo->sampling_stats.total_cpu_us_per_frame = 91;
+    spo->stats.cpu_us_mean = 40;
+    spo->stats.wall_us_mean = 78;
+    spo->sampling_stats.total_cpu_us_per_frame = 53;
     spo->sampling_stats.cpu_us_per_frame = 13;
 }
 static void layouts(void) {

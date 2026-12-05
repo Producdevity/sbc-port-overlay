@@ -261,10 +261,12 @@ static void formatted(uint64_t now) {
     if (spo->overlay.items & SPO_BIT(SPO_SELF_COST)) {
         r = new_row("OVERLAY");
         r->span = 2;
+        /* Wall time: a driver wait inside the overlay delays the frame without using CPU. */
         if (spo->sampling_stats.sample_frames)
-            put(r, 0, SPO_TONE_DIM, 7, "%.0f us", spo->sampling_stats.total_cpu_us_per_frame);
+            put(r, 0, SPO_TONE_DIM, 7, "%.0f us",
+                spo->stats.wall_us_mean + spo->sampling_stats.cpu_us_per_frame);
         else if (spo->stats.sample_frames)
-            put(r, 0, SPO_TONE_DIM, 7, "%.0f us", spo->stats.cpu_us_mean);
+            put(r, 0, SPO_TONE_DIM, 7, "%.0f us", spo->stats.wall_us_mean);
         else
             put(r, 0, SPO_TONE_DIM, 7, "-- us");
     }

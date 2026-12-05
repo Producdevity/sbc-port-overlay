@@ -121,7 +121,7 @@ under the FPS row.
 | one per port counter and indicator | its key |
 | FPS | `fps`, `frame_time`, `low_1` |
 | graph | `graph` |
-| OVERLAY | `self_cost` |
+| OVERLAY | `self_cost` (wall time of `spo_frame` plus the sampler thread's CPU time, per frame) |
 
 GPU load needs a kernel file for it, which the H700 kernels (muOS, KNULLI) do
 not have. There the Show tab lists it as not available and skips it. The old
