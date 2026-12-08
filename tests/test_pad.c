@@ -44,19 +44,28 @@ static void changed(const char *line, void *user) {
     reports++;
     snprintf(reported, sizeof(reported), "%.*s", (int)strcspn(line, "\n"), line);
 }
-static void check(const char *in, const char *retro, const char *modern, const char *want,
-                  size_t count) {
+static void check_refs(const char *in, const spo_pad_refs *refs, const char *want, size_t count) {
     char *out = malloc(strlen(in) + 1);
     assert(out);
     reports = 0;
     memset(out, '?', strlen(in) + 1);
-    assert(spo_pad_positional(in, retro, modern, out, changed, NULL) == count);
+    assert(spo_pad_positional(in, refs, out, changed, NULL) == count);
     if (strcmp(out, want)) {
         fprintf(stderr, "got:  %s\nwant: %s\n", out, want);
         abort();
     }
     assert(reports == (int)count);
     free(out);
+}
+static void check(const char *in, const char *retro, const char *modern, const char *want,
+                  size_t count) {
+    spo_pad_refs refs = {retro, modern, {NULL, NULL}};
+    check_refs(in, &refs, want, count);
+}
+static void check_es(const char *in, const char *user, const char *system, const char *want,
+                     size_t count) {
+    spo_pad_refs refs = {NULL, NULL, {user, system}};
+    check_refs(in, &refs, want, count);
 }
 
 static void go_super(void) {
@@ -96,6 +105,72 @@ static void muos(void) {
     check(OTHER "\n" MUOS_RETRO "\n", retro_db, modern_db, OTHER "\n" MUOS_MODERN "\n", 1);
     check(OTHER_RETRO, retro_db, modern_db, OTHER_RETRO, 0);
 }
+/* ROCKNIX's shipped es_input.cfg entry, and its PortMaster mapper's lines for it. */
+#define H700_GUID "1900f6a24b480000df14000000010000"
+#define ES_INPUT(a, b, x, y)                                                                       \
+    "<input name=\"a\" type=\"button\" id=\"" a "\" value=\"1\" />\n"                              \
+    "<input name=\"b\" type=\"button\" id=\"" b "\" value=\"1\" />\n"                              \
+    "<input name=\"x\" type=\"button\" id=\"" x "\" value=\"1\" />\n"                              \
+    "<input name=\"y\" type=\"button\" id=\"" y "\" value=\"1\" code=\"307\" />\n"
+#define ES_PAD(name, guid, inputs)                                                                 \
+    "<inputConfig type=\"joystick\" deviceName=\"" name "\" deviceGUID=\"" guid "\">\n" inputs     \
+    "<input name=\"start\" type=\"button\" id=\"9\" value=\"1\" />\n</inputConfig>\n"
+#define ES_FILE(pads) "<?xml version=\"1.0\"?>\n<inputList>\n" pads "</inputList>\n"
+#define H700_ES ES_PAD("H700 Gamepad", H700_GUID, ES_INPUT("1", "0", "3", "2"))
+#define H700_LABEL H700_GUID ",H700 Gamepad,a:b1,b:b0,x:b3,y:b2,start:b9,platform:Linux,"
+#define H700_POSITIONAL H700_GUID ",H700 Gamepad,a:b0,b:b1,x:b2,y:b3,start:b9,platform:Linux,"
+/* KNULLI Scarab on the RG40XX-H, and configgen's lines with "SWITCH A/B and X/Y" on and off. */
+#define RG40_GUID "19000000010000000100000000010000"
+#define RG40_NAME "Anbernic RG40XX-H Controller"
+#define RG40_ES ES_PAD(RG40_NAME, RG40_GUID, ES_INPUT("3", "4", "6", "5"))
+#define RG40_XBOX RG40_GUID "," RG40_NAME ",platform:Linux,a:b3,b:b4,x:b6,y:b5,start:b10,"
+#define RG40_DEFAULT RG40_GUID "," RG40_NAME ",platform:Linux,b:b3,a:b4,y:b6,x:b5,start:b10,"
+/* A user who has exchanged ES's a and b. */
+#define RG40_USER_ES ES_PAD(RG40_NAME, RG40_GUID, ES_INPUT("4", "3", "6", "5"))
+
+static void es_input(void) {
+    static const char rocknix[] =
+        ES_FILE(ES_PAD("Xbox 360", OTHER_GUID, ES_INPUT("1", "0", "3", "2")) H700_ES);
+    static const char knulli[] = ES_FILE(RG40_ES);
+
+    check_es("# nintendo layout\n" H700_LABEL "\n", rocknix, NULL,
+             "# nintendo layout\n" H700_POSITIONAL "\n", 1);
+    /* ROCKNIX's xbox layout is positional already. */
+    check_es(H700_POSITIONAL, rocknix, NULL, H700_POSITIONAL, 0);
+    check_es(H700_LABEL, NULL, NULL, H700_LABEL, 0);
+    check_es(RG40_XBOX, NULL, knulli,
+             RG40_GUID "," RG40_NAME ",platform:Linux,a:b4,b:b3,x:b5,y:b6,start:b10,", 1);
+    check_es(RG40_DEFAULT, NULL, knulli, RG40_DEFAULT, 0);
+    /* PortMaster's Xbox 360 line, which KNULLI ports pass along, stays. */
+    check_es(OTHER "\n" RG40_XBOX, NULL,
+             ES_FILE(ES_PAD("X", OTHER_GUID, ES_INPUT("1", "0", "3", "2")) RG40_ES),
+             OTHER "\n" RG40_GUID "," RG40_NAME ",platform:Linux,a:b4,b:b3,x:b5,y:b6,start:b10,",
+             1);
+    /* The user's file wins over the system's, by name before GUID alone. */
+    check_es(RG40_XBOX, ES_FILE(RG40_USER_ES), knulli, RG40_XBOX, 0);
+    check_es(RG40_XBOX, ES_FILE(ES_PAD("Other name", RG40_GUID, ES_INPUT("4", "3", "6", "5"))),
+             knulli, RG40_GUID "," RG40_NAME ",platform:Linux,a:b4,b:b3,x:b5,y:b6,start:b10,", 1);
+    check_es(RG40_XBOX, ES_FILE(ES_PAD("Other name", RG40_GUID, ES_INPUT("3", "4", "6", "5"))),
+             NULL, RG40_GUID "," RG40_NAME ",platform:Linux,a:b4,b:b3,x:b5,y:b6,start:b10,", 1);
+    /* Commented out, unterminated, incomplete or not a button: nothing is known. */
+    check_es(H700_LABEL, ES_FILE("<!--\n" H700_ES "-->\n"), NULL, H700_LABEL, 0);
+    check_es(H700_LABEL, "<!--\n" H700_ES, NULL, H700_LABEL, 0);
+    check_es(H700_LABEL, "<inputConfig deviceGUID=\"" H700_GUID "\">", NULL, H700_LABEL, 0);
+    check_es(H700_LABEL, "<inputConfig deviceGUID=\"" H700_GUID, NULL, H700_LABEL, 0);
+    check_es(H700_LABEL, ES_FILE(ES_PAD("H700 Gamepad", H700_GUID, "")), NULL, H700_LABEL, 0);
+    check_es(H700_LABEL,
+             ES_FILE(ES_PAD("H700 Gamepad", H700_GUID,
+                            "<input name=\"a\" type=\"axis\" id=\"1\" />\n"
+                            "<input name=\"b\" type=\"button\" id=\"0\" />\n"
+                            "<input name=\"x\" type=\"button\" id=\"3\" />\n"
+                            "<input name=\"y\" type=\"button\" id=\"2\" />\n")),
+             NULL, H700_LABEL, 0);
+    /* A pad's inputs end with its element. */
+    check_es(H700_LABEL,
+             ES_FILE(ES_PAD("H700 Gamepad", H700_GUID, "")
+                         ES_PAD("Xbox 360", OTHER_GUID, ES_INPUT("1", "0", "3", "2"))),
+             NULL, H700_LABEL, 0);
+}
 static void unrelated(void) {
     const char *xbox =
         "030000005e0400008e02000014010000,Xbox 360,a:b0,b:b1,x:b2,y:b3,platform:Linux,\n";
@@ -130,6 +205,7 @@ static void malformed(void) {
 int main(void) {
     go_super();
     muos();
+    es_input();
     unrelated();
     malformed();
     puts("pad tests passed");

@@ -76,7 +76,16 @@ label-based when:
 - muOS' `retro.txt` and `modern.txt` in
   `/opt/muos/share/info/gamecontrollerdb/` both have the pad, the line's
   bindings are `retro.txt`'s, and `retro.txt` is `modern.txt` with both pairs
-  exchanged.
+  exchanged, or
+- its `a`, `b`, `x` and `y` bindings are the buttons EmulationStation's
+  `es_input.cfg` calls `a`, `b`, `x` and `y` for that pad (EmulationStation's
+  `a` is the east button). This is checked only
+  - on KNULLI while the port runs with "SWITCH A/B and X/Y" on
+    (`/var/run/ports_xbox_layout.flag` exists), and
+  - on ROCKNIX, whose default PortMaster layout, Nintendo, binds this way.
+
+  The check assumes the pad was set up in EmulationStation as it asks, with `a`
+  on the east button.
 
 Each pad changed is named once on stderr. Mappings loaded from
 `SDL_GAMECONTROLLERCONFIG_FILE` or added with `SDL_GameControllerAddMapping`

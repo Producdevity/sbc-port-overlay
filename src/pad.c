@@ -4,8 +4,10 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <unistd.h>
 
 #define MUOS_DB "/opt/muos/share/info/gamecontrollerdb/"
+#define KNULLI_XBOX_FLAG "/var/run/ports_xbox_layout.flag"
 #define FACES 4
 
 typedef struct {
@@ -104,30 +106,93 @@ static int db_faces(const char *db, span guid, span face[FACES]) {
     }
     return found;
 }
-static int label_based(const char *line, size_t n, const span face[FACES], const char *retro,
-                       const char *modern) {
+/* The next element called name, outside comments. */
+static const char *element(const char *s, const char *name) {
+    size_t n = strlen(name);
+    while ((s = strchr(s, '<'))) {
+        if (!strncmp(s, "<!--", 4)) {
+            if (!(s = strstr(s + 4, "-->")))
+                break;
+        } else if (!strncmp(s + 1, name, n) && s[n + 1] && strchr(" \t\r\n>", s[n + 1]))
+            return s;
+        else
+            s++;
+    }
+    return NULL;
+}
+static span attribute(const char *tag, const char *name) {
+    const char *p = tag, *end = strchr(tag, '>'), *quote;
+    size_t n = strlen(name);
+    while (end && (p = strstr(p + 1, name)) && p < end)
+        if (isspace((unsigned char)p[-1]) && p[n] == '=' && p[n + 1] == '"' &&
+            (quote = strchr(p + n + 2, '"')))
+            return (span){p + n + 2, (size_t)(quote - p - n - 2)};
+    return (span){NULL, 0};
+}
+static const char *es_pad(const char *xml, span guid, span name) {
+    while (xml && (xml = element(xml, "inputConfig"))) {
+        span other = attribute(xml, "deviceName");
+        if (same_guid(attribute(xml, "deviceGUID"), guid) &&
+            (!name.len || (other.len && same_span(other, name))))
+            return xml;
+        xml++;
+    }
+    return NULL;
+}
+/* Whether a, b, x and y are bound to the buttons es_input.cfg calls a, b, x and y. */
+static int es_bound(const char *pad, const span face[FACES]) {
+    const char *end = element(pad, "/inputConfig"), *input = pad;
+    int found = 0, k;
+    while (end && (input = element(input + 1, "input")) && input < end) {
+        span name = attribute(input, "name"), type = attribute(input, "type"),
+             id = attribute(input, "id");
+        for (k = 0; k < FACES; k++)
+            if (name.len == 1 && name.at[0] == "abxy"[k] && same(type, "button") && id.len &&
+                face[k].len == id.len + 1 && face[k].at[0] == 'b' &&
+                !memcmp(face[k].at + 1, id.at, id.len))
+                found |= 1 << k;
+    }
+    return found == (1 << FACES) - 1;
+}
+/* EmulationStation's a, b, x and y are the east, south, north and west buttons. The pad is looked
+   up as KNULLI's configgen does: GUID and name, then GUID, in the user's file first. */
+static int es_label_based(const char *line, size_t n, const span face[FACES],
+                          const char *const es_input[2]) {
+    span guid = field(line, n, 0), name = field(line, n, 1);
+    const char *pad;
+    int pass, i;
+    for (pass = 0; pass < 2; pass++)
+        for (i = 0; i < 2; i++)
+            if ((pad = es_pad(es_input[i], guid, pass ? (span){NULL, 0} : name)))
+                return es_bound(pad, face);
+    return 0;
+}
+static int label_based(const char *line, size_t n, const span face[FACES],
+                       const spo_pad_refs *refs) {
     span guid = field(line, n, 0), r[FACES], m[FACES];
     size_t i;
     for (i = 0; i < sizeof(label_pads) / sizeof(label_pads[0]); i++)
         if (same_guid(guid, (span){label_pads[i].guid, strlen(label_pads[i].guid)}))
             return same(face[0], label_pads[i].face[0]) && same(face[1], label_pads[i].face[1]) &&
                    same(face[2], label_pads[i].face[2]) && same(face[3], label_pads[i].face[3]);
+    if (es_label_based(line, n, face, refs->es_input))
+        return 1;
     /* muOS' retro layout binds by label and modern by position. Only an exact exchange of the
        two pairs is undone. */
-    if (!db_faces(retro, guid, r) || !db_faces(modern, guid, m))
+    if (!db_faces(refs->retro, guid, r) || !db_faces(refs->modern, guid, m))
         return 0;
     return same_faces(face, r) && !same_faces(r, m) && same_span(r[0], m[1]) &&
            same_span(r[1], m[0]) && same_span(r[2], m[3]) && same_span(r[3], m[2]);
 }
 
-size_t spo_pad_positional(const char *config, const char *retro, const char *modern, char *out,
+size_t spo_pad_positional(const char *config, const spo_pad_refs *refs, char *out,
                           void (*changed)(const char *line, void *user), void *user) {
     static const int other[FACES] = {1, 0, 3, 2};
     size_t count = 0;
     while (*config) {
         size_t n = line_end(config), rest, i;
         span face[FACES], f;
-        if (faces(config, n, face) && label_based(config, n, face, retro, modern)) {
+        if (faces(config, n, face) && label_based(config, n, face, refs)) {
             char *o = out;
             span first = field(config, n, 2);
             memcpy(o, config, (size_t)(first.at - config));
@@ -198,15 +263,29 @@ static void log_pad(const char *line, void *user) {
 }
 void spo_pad_positional_env(void) {
     const char *config = getenv("SDL_GAMECONTROLLERCONFIG");
-    char *retro, *modern, *out;
+    char *retro, *modern, *os, *es[2] = {NULL, NULL}, *out;
+    spo_pad_refs refs;
     logged seen = {{{0}}, 0};
     if (!config || !*config || !(out = malloc(strlen(config) + 1)))
         return;
     retro = read_text(MUOS_DB "retro.txt");
     modern = retro ? read_text(MUOS_DB "modern.txt") : NULL;
-    if (spo_pad_positional(config, retro, modern, out, log_pad, &seen))
+    /* KNULLI's "SWITCH A/B and X/Y" and ROCKNIX's default PortMaster layout pass ES's a on as
+       SDL's a. */
+    if (!access(KNULLI_XBOX_FLAG, F_OK)) {
+        es[0] = read_text("/userdata/system/configs/emulationstation/es_input.cfg");
+        es[1] = read_text("/usr/share/emulationstation/es_input.cfg");
+    } else if ((os = read_text("/etc/os-release"))) {
+        if (strstr(os, "OS_NAME=\"ROCKNIX\""))
+            es[0] = read_text("/storage/.config/emulationstation/es_input.cfg");
+        free(os);
+    }
+    refs = (spo_pad_refs){retro, modern, {es[0], es[1]}};
+    if (spo_pad_positional(config, &refs, out, log_pad, &seen))
         setenv("SDL_GAMECONTROLLERCONFIG", out, 1);
     free(retro);
     free(modern);
+    free(es[0]);
+    free(es[1]);
     free(out);
 }
