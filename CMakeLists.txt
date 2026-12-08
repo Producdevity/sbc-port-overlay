@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: MIT
 cmake_minimum_required(VERSION 3.20)
-project(sbc_port_overlay VERSION 0.3.2 LANGUAGES C)
+project(sbc_port_overlay VERSION 0.3.3 LANGUAGES C)
 include(GNUInstallDirs)
 include(CMakePackageConfigHelpers)
 set(THREADS_PREFER_PTHREAD_FLAG ON)
