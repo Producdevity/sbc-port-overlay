@@ -167,9 +167,9 @@ SPO_API void spo_input_reset(uint32_t);
 SPO_API spo_result spo_input_sync(uint32_t, uint32_t, const int32_t[SPO_AXIS_COUNT]);
 SPO_API int32_t spo_menu_is_open(void);
 SPO_API int32_t spo_input_captured(void);
-/* The "Face buttons" option of the Overlay tab. Swapped exchanges A with B and X with Y for this
-   process, for ports that expect SDL's positional layout (A at the bottom) on a system whose
-   controller mapping puts A on the right. The overlay's own menu does not use it. */
+/* The "Face buttons" option of the Overlay tab. The library makes the label-based SDL mappings it
+   recognises positional (A at the bottom) at startup; Swapped then exchanges A with B and X with Y
+   for this process. The overlay's own menu does not use it. */
 SPO_API int32_t spo_face_buttons_swapped(void);
 /* Maps an SDL controller button number: 0 (A) and 1 (B) exchange, 2 (X) and 3 (Y) exchange, and
    every other number, or any number while the option is off, comes back unchanged. The numbers

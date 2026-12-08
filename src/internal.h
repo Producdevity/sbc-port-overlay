@@ -247,4 +247,12 @@ spo_result spo_gl1_backend_draw(const spo_mesh *, uint32_t, uint32_t, uint32_t *
 #define SPO_HOLD_NS UINT64_C(1000000000)
 void spo_history_push(uint64_t);
 void spo_colours_step(uint64_t);
+/* Copies SDL mapping lines from config to out (strlen(config) + 1 bytes), exchanging the a/b and
+   x/y bindings of each line that binds face buttons by label, so SDL's a is the bottom button.
+   retro and modern are muOS' controller databases or NULL. changed sees each such line. Returns
+   their count. */
+size_t spo_pad_positional(const char *config, const char *retro, const char *modern, char *out,
+                          void (*changed)(const char *line, void *user), void *user);
+/* Applies spo_pad_positional to SDL_GAMECONTROLLERCONFIG. */
+void spo_pad_positional_env(void);
 #endif

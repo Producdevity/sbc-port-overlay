@@ -58,20 +58,39 @@ Without SDL, use `spo_handle_input`, `spo_handle_axis` and `spo_input_sync`.
 
 ## Face buttons
 
-Some firmware builds the SDL controller mapping from the frontend's layout
-setting. On ROCKNIX the default is Nintendo, which puts SDL's A on the right
-(east) button. A port written for SDL's positional layout (A at the bottom) then
-gets A and B, and X and Y, swapped.
+SDL's controller buttons are positional: `a` is the bottom (south) button and
+`b` the right (east) one. Some firmware ships label-based mappings instead, with
+`a` bound to the button printed A, which is the east button on Nintendo-style
+handhelds. Ports that expect positions then get A and B, and X and Y, swapped.
 
-The last row of the Overlay tab, "Face buttons", fixes that for one port.
-**As set** (the default) changes nothing. **Swapped** exchanges A with B and X with
-Y. It takes effect at once, is saved as `face_buttons` in the `[spo]` section of
-the port's config file, and applies to the port's own process only. No system
-setting is read or written.
+Before `main` runs, the library rewrites `SDL_GAMECONTROLLERCONFIG` in its own
+process so these mappings become positional: it exchanges the `a` and `b`
+bindings and the `x` and `y` bindings of each line it recognises as
+label-based, and leaves every other line and field as it was. A line is
+label-based when:
 
-The menu reads the buttons as SDL reports them in both modes, so it follows the
-system's layout and the option never changes how the menu is operated. In the
-Nintendo layout the button that toggles a row is the east one.
+- its GUID is a pad in `src/pad.c` whose physical layout is verified and its
+  `a`, `b`, `x` and `y` bindings are that pad's label-based ones. Today this is
+  the R36S GO-Super Gamepad as AmberELEC and PortMaster map it
+  (`a:b1,b:b0,x:b2,y:b3`), or
+- muOS' `retro.txt` and `modern.txt` in
+  `/opt/muos/share/info/gamecontrollerdb/` both have the pad, the line's
+  bindings are `retro.txt`'s, and `retro.txt` is `modern.txt` with both pairs
+  exchanged.
+
+Each pad changed is named once on stderr. Mappings loaded from
+`SDL_GAMECONTROLLERCONFIG_FILE` or added with `SDL_GameControllerAddMapping`
+are not changed; SDL lets the environment variable override the file.
+
+The last row of the Overlay tab, "Face buttons", is a per-port choice on top of
+that. **As set** (the default) changes nothing. **Swapped** exchanges A with B
+and X with Y, for firmware the rewrite does not recognise or a player who wants
+the other layout. It takes effect at once, is saved as `face_buttons` in the
+`[spo]` section of the port's config file, and applies to the port's own
+process only. No system setting is read or written.
+
+The menu reads SDL's buttons without the option: South toggles a row and East
+closes the menu.
 
 - **Preload shim:** nothing to do. The shim swaps `SDL_CONTROLLERBUTTONDOWN` and
   `SDL_CONTROLLERBUTTONUP` events returned by `SDL_PollEvent`, `SDL_WaitEvent`

@@ -9,6 +9,15 @@
 #include <time.h>
 
 spo_context *spo;
+/* Before SDL reads the mappings at SDL_Init. core.c is in every program that uses the library. */
+#ifdef __ELF__
+__attribute__((constructor(101)))
+#else
+__attribute__((constructor))
+#endif
+static void positional_face_buttons(void) {
+    spo_pad_positional_env();
+}
 _Static_assert(sizeof(spo_vertex) == 20, "vertex ABI");
 _Static_assert(sizeof(spo_context) < 1024 * 1024, "CPU storage budget");
 static uint64_t clock_ns(clockid_t clock) {
