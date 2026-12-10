@@ -81,8 +81,9 @@ target_link_libraries(my_port PRIVATE spo::static spo::sdl2)
 ```
 
 For an SDL2 port that does not link the library, build the shim with
-`tools/build_preload.sh OUTPUT_DIR` (needs Docker) and start the port with
-`LD_PRELOAD=libspo_preload.so`; see [docs/api.md](docs/api.md#preload-shim).
+`tools/build_preload.sh OUTPUT_DIR` (needs Docker with ARM64 support) and start
+the port with `LD_PRELOAD=libspo_preload.so`; see
+[docs/api.md](docs/api.md#preload-shim).
 
 Tests: `cmake -S . -B build && cmake --build build && ctest --test-dir build`.
 
