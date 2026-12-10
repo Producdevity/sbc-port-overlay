@@ -269,6 +269,8 @@ SPO_CONFIG=conf/overlay.ini SPO_PORT_NAME="My Port" \
 LD_PRELOAD=./libspo_preload.so ./my_port
 ```
 
+`tools/build_preload.sh OUTPUT_DIR` builds it for AArch64 in Docker.
+
 It hooks `SDL_GL_SwapWindow`, `SDL_PollEvent`, `SDL_WaitEvent` and
 `SDL_WaitEventTimeout`. The first swap with a context current initialises the
 overlay on that window; every later swap on that window and thread draws it into
