@@ -1,6 +1,6 @@
 #!/bin/sh
 # SPDX-License-Identifier: MIT
-# Builds libspo_preload.so for AArch64 against glibc 2.31. Needs Docker.
+# Builds libspo_preload.so for AArch64 devices with glibc 2.27 or newer. Needs Docker with ARM64 support.
 # Usage: tools/build_preload.sh OUTPUT_DIR
 set -eu
 
@@ -23,5 +23,7 @@ EOF
 docker run --rm --platform linux/arm64 -u "$(id -u):$(id -g)" -v "$root:/src:ro" -v "$out:/out" spo-preload-build sh -ec '
   cmake -S /src -B /tmp/build -DCMAKE_BUILD_TYPE=Release -DSPO_BUILD_PRELOAD=ON -DSPO_BUILD_TESTS=OFF > /dev/null
   cmake --build /tmp/build --target spo_preload
+  newest=$( (echo GLIBC_2.27; objdump -T /tmp/build/libspo_preload.so | grep -o "GLIBC_[0-9.]*") | sort -V | tail -n 1)
+  [ "$newest" = GLIBC_2.27 ] || { echo "libspo_preload.so needs $newest, newer than GLIBC_2.27" >&2; exit 1; }
   strip --strip-unneeded -o /out/libspo_preload.so /tmp/build/libspo_preload.so'
 echo "$out/libspo_preload.so"
