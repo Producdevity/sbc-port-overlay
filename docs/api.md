@@ -265,7 +265,8 @@ port creates the directory.
 ## Preload shim
 
 `libspo_preload.so` (`-DSPO_BUILD_PRELOAD=ON`) adds the overlay to an SDL2
-OpenGL or GLES application that does not link the library:
+application that renders with OpenGL, GLES or `SDL_Renderer` and does not link
+the library:
 
 ```sh
 SPO_CONFIG=conf/overlay.ini SPO_PORT_NAME="My Port" \
@@ -274,13 +275,15 @@ LD_PRELOAD=./libspo_preload.so ./my_port
 
 `tools/build_preload.sh OUTPUT_DIR` builds it for AArch64 in Docker.
 
-It hooks `SDL_GL_SwapWindow`, `SDL_PollEvent`, `SDL_WaitEvent` and
-`SDL_WaitEventTimeout`. The first swap with a context current initialises the
-overlay on that window; every later swap on that window and thread draws it into
-the default framebuffer before the real swap. Events the overlay consumes never
-reach the application. While the menu is open, `SDL_GameControllerGetButton`,
-`SDL_GameControllerGetAxis` and `SDL_GetKeyboardState` report nothing, for
-applications that read state instead of events. An application that reads events
+It hooks `SDL_GL_SwapWindow`, `SDL_RenderPresent`, `SDL_PollEvent`,
+`SDL_WaitEvent` and `SDL_WaitEventTimeout`. The first swap with a context current
+initialises the overlay on that window; every later swap on that window and
+thread draws it into the default framebuffer before the real swap. Events the
+overlay consumes never reach the application. An `SDL_Renderer` that does not
+draw with OpenGL or GLES gets no overlay, and the shim says so on stderr. While
+the menu is open, `SDL_GameControllerGetButton`, `SDL_GameControllerGetAxis` and
+`SDL_GetKeyboardState` report nothing, for applications that read state instead
+of events. An application that reads events
 with `SDL_PeepEvents` is not covered, including by [Face buttons](#face-buttons).
 
 | Variable | Use |

@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: MIT */
-/* LD_PRELOAD shim: draws the overlay in an SDL2 OpenGL or GLES application that does not link
-   the library, and feeds it the application's events.
+/* LD_PRELOAD shim: draws the overlay in an SDL2 application that renders with OpenGL, GLES or
+   SDL_Renderer and does not link the library, and feeds it the application's events.
    Environment: SPO_CONFIG (settings file path), SPO_SETTINGS (declaration file, see docs),
    SPO_PORT_NAME, SPO_PORT_VERSION. */
 #define _GNU_SOURCE
@@ -8,7 +8,9 @@
 #include <SDL.h>
 #include <dlfcn.h>
 #include <pthread.h>
+#include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 
 #define EXPORT __attribute__((visibility("default")))
 #define GL_FRAMEBUFFER 0x8D40
@@ -19,6 +21,8 @@
         fn = (type)dlsym(RTLD_NEXT, name)
 
 typedef void (*swap_fn)(SDL_Window *);
+typedef void (*present_fn)(SDL_Renderer *);
+typedef int (*flush_fn)(SDL_Renderer *);
 typedef int (*poll_fn)(SDL_Event *);
 typedef int (*wait_fn)(SDL_Event *, int);
 typedef Uint8 (*button_fn)(SDL_GameController *, SDL_GameControllerButton);
@@ -28,7 +32,8 @@ typedef const Uint8 *(*keys_fn)(int *);
 extern _Thread_local int spo_raw_buttons; /* src/sdl2.c */
 
 static SDL_Window *game_window;
-static _Thread_local int depth; /* hooked event calls in progress on this thread */
+static _Thread_local int depth;      /* hooked event calls in progress on this thread */
+static _Thread_local int presenting; /* inside the real SDL_RenderPresent */
 static pthread_t game_thread;
 static int state; /* 0 not tried, 1 active, -1 failed */
 static void (*get_integerv)(unsigned, int *);
@@ -66,8 +71,7 @@ static void start(SDL_Window *window) {
     atexit(save_config);
     state = 1;
 }
-EXPORT void SDL_GL_SwapWindow(SDL_Window *window) {
-    NEXT(swap_fn, "SDL_GL_SwapWindow");
+static void draw(SDL_Window *window) {
     if (!state && SDL_GL_GetCurrentContext())
         start(window);
     if (state == 1 && window == game_window && pthread_equal(pthread_self(), game_thread) &&
@@ -79,7 +83,41 @@ EXPORT void SDL_GL_SwapWindow(SDL_Window *window) {
         spo_frame((uint32_t)w, (uint32_t)h);
         bind_framebuffer(GL_FRAMEBUFFER, (unsigned)fbo);
     }
+}
+EXPORT void SDL_GL_SwapWindow(SDL_Window *window) {
+    NEXT(swap_fn, "SDL_GL_SwapWindow");
+    if (!presenting)
+        draw(window);
     fn(window);
+}
+static int draws_with_gl(SDL_Renderer *renderer) {
+    static SDL_Renderer *checked;
+    static int gl;
+    SDL_RendererInfo info;
+    if (renderer != checked) {
+        checked = renderer;
+        gl = !SDL_GetRendererInfo(renderer, &info) && !strncmp(info.name, "opengl", 6);
+        if (!gl)
+            fprintf(stderr, "spo: no overlay, SDL_Renderer does not draw with OpenGL\n");
+    }
+    return gl;
+}
+/* SDL_RenderPresent swaps through SDL's internal functions, which SDL_GL_SwapWindow's hook does not
+   see. */
+EXPORT void SDL_RenderPresent(SDL_Renderer *renderer) {
+    NEXT(present_fn, "SDL_RenderPresent");
+    if (renderer && draws_with_gl(renderer)) {
+        flush_fn flush = (flush_fn)dlsym(RTLD_NEXT, "SDL_RenderFlush"); /* SDL 2.0.10 */
+        SDL_Window *window;
+        if (flush)
+            flush(renderer);
+        window = SDL_GL_GetCurrentWindow();
+        if (window)
+            draw(window);
+    }
+    presenting = 1;
+    fn(renderer);
+    presenting = 0;
 }
 /* A consumed event is dropped and the next one is read. An SDL build may route SDL_PollEvent
    through the exported SDL_WaitEventTimeout, which reaches the hook below; only the outermost call
