@@ -27,6 +27,7 @@ static const show_item show_items[] = {
     {NULL, "Game memory", SPO_RSS},
     {"System", "Battery", SPO_BATTERY},
     {NULL, "Charging", SPO_CHARGING},
+    {NULL, "Power", SPO_POWER},
     {"Overlay", "Overlay cost", SPO_SELF_COST},
 };
 #define SHOW_ITEMS (sizeof(show_items) / sizeof(show_items[0]))

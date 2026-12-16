@@ -145,11 +145,14 @@ under the FPS row.
 | CPU | `system_cpu` (load of all cores), `cpu_clock`, `temperature` |
 | RAM | `ram` (system RAM in use, MB) |
 | PROC | `rss` (the game's resident memory, MB) |
-| BAT | `battery`, `charging` |
+| BAT | `battery`, `charging`, `power` (watts drawn from the battery) |
 | one per port counter and indicator | its key |
 | FPS | `fps`, `frame_time`, `low_1` |
 | graph | `graph` |
 | OVERLAY | `self_cost` (wall time of `spo_frame` plus the sampler thread's CPU time, per frame) |
+
+`power` needs the battery's current, which AmberELEC, ROCKNIX and spruceOS report
+on the devices tested and the H700 kernels do not. It reads `--` while charging.
 
 GPU load needs a kernel file for it, which the H700 kernels (muOS, KNULLI) do
 not have. There the Show tab lists it as not available and skips it. The old

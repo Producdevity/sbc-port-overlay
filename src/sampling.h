@@ -21,7 +21,8 @@ struct spo_sampler {
     uint32_t source_count, available, seen_generation, last_mask;
     spo_metric live[SPO_ITEM_COUNT];
     uint64_t cpu_previous[2], process_previous, process_stamp;
-    int cpu_baseline, process_baseline, charging;
+    int cpu_baseline, process_baseline, charging, discharging;
+    double battery_uv;
     long ticks, page_size;
     char read_buffer[16384];
     atomic_uint enabled, generation, stopping, sampling, sequence;

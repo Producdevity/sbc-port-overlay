@@ -10,7 +10,19 @@
 #include <string.h>
 #include <unistd.h>
 
-enum { CPU, PROCESS, MEMORY, GPU_LOAD, CPU_CLOCK, GPU_CLOCK, TEMP, BATTERY, CHARGING };
+enum {
+    CPU,
+    PROCESS,
+    MEMORY,
+    GPU_LOAD,
+    CPU_CLOCK,
+    GPU_CLOCK,
+    TEMP,
+    BATTERY,
+    CHARGING,
+    VOLTAGE,
+    CURRENT
+};
 static int u64(const char *text, uint64_t *out, const char **after) {
     char *end;
     unsigned long long n;
@@ -125,6 +137,15 @@ int spo_parse_number(const char *text, double *out) {
     *out = value;
     return 1;
 }
+/* Linux reports a discharge current as negative. The AXP717's positive reading is an uncalibrated
+   charge current, also while discharging. */
+int spo_battery_watts(double microvolts, double microamps, double *out) {
+    double watts = microvolts * -microamps / 1e12;
+    if (microvolts < 2e6 || microvolts > 2e7 || watts < 0.05 || watts > 50)
+        return 0;
+    *out = watts;
+    return 1;
+}
 static int source(spo_sampler *sample, const char *path, int kind, uint32_t needs) {
     int fd;
     uint32_t i;
@@ -210,6 +231,25 @@ static void hw_load_init(spo_sampler *sample) {
                 spo_mali_close(probe);
             return;
         }
+}
+/* Power is the battery's voltage times its current. Voltage and status are read before the current.
+ */
+static void power_init(spo_sampler *sample, const char *battery) {
+    static const char *const suffixes[] = {"now", "avg"};
+    char voltage[4096], current[4096];
+    uint32_t i;
+    for (i = 0; i < 2; i++) {
+        snprintf(voltage, sizeof(voltage), "%s/voltage_%s", battery, suffixes[i]);
+        snprintf(current, sizeof(current), "%s/current_%s", battery, suffixes[i]);
+        if (access(voltage, R_OK) || access(current, R_OK))
+            continue;
+        source(sample, voltage, VOLTAGE, 0);
+        source(sample, current, CURRENT, SPO_BIT(SPO_POWER));
+        break;
+    }
+    for (i = 0; i < sample->source_count; i++)
+        if (sample->sources[i].kind == CHARGING || sample->sources[i].kind == VOLTAGE)
+            sample->sources[i].also = SPO_BIT(SPO_POWER);
 }
 static void metric(spo_sampler *, int, double, uint64_t);
 static void hw_load_poll(spo_sampler *sample, uint32_t mask) {
@@ -300,6 +340,7 @@ void spo_readers_init(spo_sampler *sample) {
             if (source(sample, path, BATTERY, SPO_BIT(SPO_BATTERY))) {
                 snprintf(path, sizeof(path), "%s/status", matches.gl_pathv[i]);
                 source(sample, path, CHARGING, SPO_BIT(SPO_CHARGING));
+                power_init(sample, matches.gl_pathv[i]);
                 break;
             }
         }
@@ -312,6 +353,7 @@ void spo_readers_init(spo_sampler *sample) {
     (void)source;
     (void)first_glob;
     (void)hw_load_init;
+    (void)power_init;
     (void)read_init;
 #endif
 }
@@ -358,6 +400,7 @@ static int decode(spo_sampler *sample, spo_source *s, const char *text, uint64_t
     }
     if (s->kind == CHARGING) {
         sample->charging = !strncmp(text, "Charging", 8);
+        sample->discharging = !strncmp(text, "Discharging", 11);
         metric(sample, SPO_CHARGING, sample->charging, now);
         return 1;
     }
@@ -365,6 +408,17 @@ static int decode(spo_sampler *sample, spo_source *s, const char *text, uint64_t
         if (!spo_parse_gpu_load(text, &v))
             return 0;
         metric(sample, SPO_GPU_LOAD, v, now);
+        return 1;
+    }
+    if (s->kind == VOLTAGE)
+        return spo_parse_number(text, &sample->battery_uv);
+    if (s->kind == CURRENT) {
+        if (!spo_parse_number(text, &v))
+            return 0;
+        if (sample->discharging && spo_battery_watts(sample->battery_uv, v, &v))
+            metric(sample, SPO_POWER, v, now);
+        else
+            sample->live[SPO_POWER].valid = 0;
         return 1;
     }
     if (!spo_parse_number(text, &v) || v < 0)
@@ -413,7 +467,9 @@ void spo_readers_poll(spo_sampler *sample, uint64_t now, uint32_t mask) {
                     if (s->needs & SPO_BIT(item))
                         sample->live[item].valid = 0;
                 if (s->kind == CHARGING)
-                    sample->charging = 0;
+                    sample->charging = sample->discharging = 0;
+                if (s->kind == VOLTAGE)
+                    sample->battery_uv = 0;
             }
         }
         if (s->failures < 3)

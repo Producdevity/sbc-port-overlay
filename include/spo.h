@@ -83,6 +83,7 @@ enum {
     SPO_RAM_USED,
     SPO_SELF_COST,
     SPO_CHARGING,
+    SPO_POWER,
     SPO_ITEM_COUNT
 };
 enum {

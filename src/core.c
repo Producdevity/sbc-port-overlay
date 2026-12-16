@@ -96,7 +96,8 @@ void spo_overlay_sync(void) {
                                     SPO_BIT(SPO_GPU_LOAD) | SPO_BIT(SPO_CPU_CLOCK) |
                                     SPO_BIT(SPO_GPU_CLOCK) | SPO_BIT(SPO_TEMPERATURE) |
                                     SPO_BIT(SPO_BATTERY) | SPO_BIT(SPO_RSS) |
-                                    SPO_BIT(SPO_RAM_USED) | SPO_BIT(SPO_CHARGING);
+                                    SPO_BIT(SPO_RAM_USED) | SPO_BIT(SPO_CHARGING) |
+                                    SPO_BIT(SPO_POWER);
     uint32_t compared = ~(sensors & ~spo->available_items), p, i;
     uint32_t counters = SPO_BIT(spo->counter_count) - 1, indicators = SPO_BIT(spo->indicator_count) - 1;
     for (i = 0; i < 5; i++) {

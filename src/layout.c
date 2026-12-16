@@ -210,7 +210,7 @@ static void formatted(uint64_t now) {
         else
             put(r, 0, SPO_TONE_VALUE, 7, "--");
     }
-    if (wanted(SPO_BATTERY) || wanted(SPO_CHARGING)) {
+    if (wanted(SPO_BATTERY) || wanted(SPO_CHARGING) || wanted(SPO_POWER)) {
         r = new_row("BAT");
         if (visible(SPO_BATTERY))
             put(r, 0, SPO_TONE_VALUE, 4, "%.0f%%", spo->metrics[SPO_BATTERY].value);
@@ -220,6 +220,10 @@ static void formatted(uint64_t now) {
             put(r, 1, spo->battery_charging ? SPO_TONE_GOOD : SPO_TONE_DIM, 3, "CHG");
         else if (wanted(SPO_CHARGING))
             put(r, 1, SPO_TONE_VALUE, 3, "--");
+        if (visible(SPO_POWER))
+            put(r, 2, SPO_TONE_VALUE, 6, "%.1f W", spo->metrics[SPO_POWER].value);
+        else if (wanted(SPO_POWER))
+            put(r, 2, SPO_TONE_VALUE, 6, "--");
     }
     for (i = 0; i < spo->counter_count; i++)
         if ((spo->counter_mask & SPO_BIT(i)) && spo->counters[i].valid) {

@@ -14,9 +14,9 @@ Settings menu and performance overlay for Linux ports on ARM handhelds
 - The menu has tabs: Overlay, Show, one per port page and About. L1 and R1
   switch tabs, and the menu saves when it closes.
 - Every value is its own toggle: FPS, frame time, 1% low, frame graph, CPU and
-  GPU load, clocks, temperature, RAM, the game's memory, battery and charging,
-  and each port counter and indicator. Presets (Off, FPS, Basic, Graph, Full)
-  set the toggles; the preset reads Custom when they match none.
+  GPU load, clocks, temperature, RAM, the game's memory, battery, charging,
+  power draw, and each port counter and indicator. Presets (Off, FPS, Basic,
+  Graph, Full) set the toggles; the preset reads Custom when they match none.
 - Rows and colours follow MangoHud: FPS is red below 30, yellow below 60 and
   green from there, and CPU and GPU load turn yellow at 60% and red at 90%. A
   colour change shows after it has held for a second.

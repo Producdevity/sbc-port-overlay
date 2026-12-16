@@ -208,6 +208,7 @@ int spo_parse_cpu(const char *, uint64_t *, uint64_t *);
 int spo_parse_process(const char *, uint64_t *, uint64_t *);
 int spo_parse_mem(const char *, double *);
 int spo_parse_number(const char *, double *);
+int spo_battery_watts(double microvolts, double microamps, double *out);
 int spo_parse_gpu_load(const char *, double *);
 spo_result spo_layout(uint32_t, uint32_t);
 int spo_signature_active(uint64_t now);

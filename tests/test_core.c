@@ -351,6 +351,10 @@ static void gpu_counters(void) {
     double d = -1;
     uint8_t block[256] = {0};
     uint32_t value = 1234567;
+    assert(spo_battery_watts(3471000, -454000, &d) && fabs(d - 1.575834) < 1e-6);
+    assert(!spo_battery_watts(3471000, 454000, &d)); /* charging, or an AXP717's raw reading */
+    assert(!spo_battery_watts(3471000, 0, &d) && !spo_battery_watts(0, -454000, &d));
+    assert(!spo_battery_watts(3471, -454, &d) && !spo_battery_watts(3471000, -454000000, &d));
     assert(spo_gpu_load_percent(325000000, 650, 1000000000, &d) && fabs(d - 50) < 1e-9);
     assert(spo_gpu_load_percent(0, 650, 1000000000, &d) && d == 0);
     assert(spo_gpu_load_percent(900000000, 650, 1000000000, &d) && d == 100);
@@ -438,7 +442,7 @@ static void maximal_layout(void) {
         assert(spo_indicator_set(id, 1) == SPO_OK);
     }
     assert(spo_preset_set(4) == SPO_OK);
-    for (i = SPO_SYSTEM_CPU; i <= SPO_CHARGING; i++)
+    for (i = SPO_SYSTEM_CPU; i <= SPO_POWER; i++)
         spo->metrics[i] = (spo_metric){100, spo_now(), 1};
     assert(spo_layout(640, 480) == SPO_OK);
     assert(spo->row_count >= 20 && spo->panel.y >= 8 && spo->panel.y + spo->panel.h <= 472);
@@ -836,7 +840,7 @@ static void thresholds_from_config(void) {
 static void colours(void) {
     reset();
     assert(spo_preset_set(4) == SPO_OK);
-    for (int i = SPO_SYSTEM_CPU; i <= SPO_CHARGING; i++)
+    for (int i = SPO_SYSTEM_CPU; i <= SPO_POWER; i++)
         spo->metrics[i] = (spo_metric){10, spo_now(), 1};
     steady_history(16.7);
     spo->fps = 59.94;
@@ -863,6 +867,9 @@ static void colours(void) {
     spo->battery_charging = 0;
     relayout();
     assert(!strcmp(find_row("BAT")->cell[1], "CHG") && find_row("BAT")->tone[1] == SPO_TONE_DIM);
+    spo->metrics[SPO_POWER].value = 1.58;
+    relayout();
+    assert(!strcmp(find_row("BAT")->cell[2], "1.6 W"));
     assert(find_row("OVERLAY")->tone[0] == SPO_TONE_DIM && !find_row("DRAW") && !find_row("SELF"));
 }
 static void graph_colour(void) {
@@ -893,8 +900,8 @@ static void sample_metrics(void) {
     static const double values[SPO_ITEM_COUNT] = {
         [SPO_SYSTEM_CPU] = 3,  [SPO_CPU_CLOCK] = 1512,
         [SPO_GPU_CLOCK] = 360, [SPO_TEMPERATURE] = 42,   [SPO_BATTERY] = 94,
-        [SPO_RSS] = 44,        [SPO_RAM_USED] = 796, [SPO_CHARGING] = 1};
-    for (int i = SPO_SYSTEM_CPU; i <= SPO_CHARGING; i++)
+        [SPO_RSS] = 44,        [SPO_RAM_USED] = 796, [SPO_CHARGING] = 1, [SPO_POWER] = 1.6};
+    for (int i = SPO_SYSTEM_CPU; i <= SPO_POWER; i++)
         if (i != SPO_GPU_LOAD)
             spo->metrics[i] = (spo_metric){values[i], spo_now(), 1};
     spo->battery_charging = 1;
