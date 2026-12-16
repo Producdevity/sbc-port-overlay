@@ -91,7 +91,7 @@ struct spo_gl {
     GLuint program, texture, buffers[3], vao;
     GLint viewport_uniform, texture_uniform, graph_uniform, bars_uniform;
     uint32_t graph_head, graph_count, graph_scale, graph_epoch, graph_version, font;
-    int es3, sample_mask, unpack_subimage;
+    int es3, desktop, sample_mask, unpack_subimage;
     uint32_t width, height, stride, slot, attribute_slot;
     uint32_t cached_revision, cached_count, slot_count[3], draw_count;
     int32_t graph_first;
@@ -179,7 +179,8 @@ static void capture(spo_gl *g, gl_state *s) {
         s->enabled[i] = g->IsEnabled(enables[i]);
     for (i = 0; !g->es3 && i < 3; i++) {
         attrib_state *a = &s->attrs[i];
-        g->GetVertexAttribfv((GLuint)i, 0x8626, a->current);
+        if (i || !g->desktop) /* attribute 0 has no current value in desktop GL */
+            g->GetVertexAttribfv((GLuint)i, 0x8626, a->current);
         if (g->BindVertexArray)
             continue;
         g->GetVertexAttribiv((GLuint)i, 0x8622, &a->enabled);
@@ -206,7 +207,8 @@ static void restore(spo_gl *g, const gl_state *s) {
             else
                 g->DisableVertexAttribArray((GLuint)i);
         }
-        g->VertexAttrib4fv((GLuint)i, a->current);
+        if (i || !g->desktop)
+            g->VertexAttrib4fv((GLuint)i, a->current);
     }
     if (!g->es3)
         g->BindBuffer(ARRAY_BUFFER, (GLuint)s->buffer);
@@ -362,7 +364,8 @@ spo_gl *spo_gl_create(spo_get_proc_fn get_proc, void *user, uint32_t font) {
         "vec2 p=mix(a,b,corner);"
         "gl_Position=vec4(p.x*2./size.x-1.,1.-p.y*2./size.y,0.,1.);}";
     static const char fs2[] =
-        "precision mediump float;uniform sampler2D atlas;varying vec2 t;varying vec4 c;"
+        "#ifdef GL_ES\nprecision mediump float;\n#endif\n"
+        "uniform sampler2D atlas;varying vec2 t;varying vec4 c;"
         "void main(){float a=texture2D(atlas,t).a*c.a;gl_FragColor=vec4(c.rgb*a,a);}";
     static const char fs3[] =
         "#version 300 es\nprecision mediump float;uniform sampler2D atlas;"
@@ -386,7 +389,8 @@ spo_gl *spo_gl_create(spo_get_proc_fn get_proc, void *user, uint32_t font) {
             p++;
         if (sscanf(p, "%d.%d", &major, &minor) != 2 || major < 2)
             goto unavailable;
-    }
+    } else
+        g->desktop = 1;
     g->es3 = major >= 3;
     if (strstr(version, "gl4es") || strstr(version, "GL4ES"))
         spo_text_copy(g->renderer, sizeof(g->renderer), "gl4es (GLES2)");
