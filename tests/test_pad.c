@@ -179,6 +179,21 @@ static void unrelated(void) {
     check(OTHER "\n" AMBERELEC_LABEL "\n" MUOS_RETRO, retro_db, modern_db,
           OTHER "\n" AMBERELEC_POSITIONAL "\n" MUOS_MODERN, 2);
 }
+/* The RG DS pad mapped by label, with and without the checksum of its name. */
+static void rg_ds(void) {
+#define RGDS_TAIL ",leftshoulder:b4,lefttrigger:b6,leftx:a0,lefty:a1,start:b9,"
+    check("19009b4d4b4800000111000000010000,retrogame_joypad,a:b1,b:b0" RGDS_TAIL
+          "x:b2,y:b3,platform:Linux,",
+          NULL, NULL,
+          "19009b4d4b4800000111000000010000,retrogame_joypad,a:b0,b:b1" RGDS_TAIL
+          "x:b3,y:b2,platform:Linux,",
+          1);
+    check("190000004b4800000111000000010000,retrogame_joypad,a:b1,b:b0,x:b2,y:b3,", NULL, NULL,
+          "190000004b4800000111000000010000,retrogame_joypad,a:b0,b:b1,x:b3,y:b2,", 1);
+    const char *positional =
+        "19009b4d4b4800000111000000010000,retrogame_joypad,a:b0,b:b1,x:b3,y:b2,platform:Linux,";
+    check(positional, NULL, NULL, positional, 0);
+}
 static void malformed(void) {
     static const char *const kept[] = {
         "",
@@ -204,6 +219,7 @@ static void malformed(void) {
 }
 int main(void) {
     go_super();
+    rg_ds();
     muos();
     es_input();
     unrelated();

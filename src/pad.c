@@ -21,6 +21,8 @@ static const struct {
 } label_pads[] = {
     /* GO-Super Gamepad (R36S, odroidgo3-joypad): A east b1, B south b0, X north b2, Y west b3. */
     {"190000004b4800000011000000010000", {"b1", "b0", "b2", "b3"}},
+    /* retrogame_joypad (RG DS): the same buttons. */
+    {"190000004b4800000111000000010000", {"b1", "b0", "b2", "b3"}},
 };
 
 static size_t line_end(const char *s) {
@@ -83,6 +85,11 @@ static int same_guid(span a, span b) {
         if (tolower((unsigned char)a.at[i]) != tolower((unsigned char)b.at[i]))
             return 0;
     return 1;
+}
+/* Newer SDL versions put a checksum of the pad's name in digits 4 to 7. */
+static int same_pad(span guid, const char *known) {
+    return guid.len == strlen(known) && same_guid((span){guid.at, 4}, (span){known, 4}) &&
+           same_guid((span){guid.at + 8, guid.len - 8}, (span){known + 8, guid.len - 8});
 }
 static int same_faces(const span a[FACES], const span b[FACES]) {
     int i;
@@ -172,7 +179,7 @@ static int label_based(const char *line, size_t n, const span face[FACES],
     span guid = field(line, n, 0), r[FACES], m[FACES];
     size_t i;
     for (i = 0; i < sizeof(label_pads) / sizeof(label_pads[0]); i++)
-        if (same_guid(guid, (span){label_pads[i].guid, strlen(label_pads[i].guid)}))
+        if (same_pad(guid, label_pads[i].guid))
             return same(face[0], label_pads[i].face[0]) && same(face[1], label_pads[i].face[1]) &&
                    same(face[2], label_pads[i].face[2]) && same(face[3], label_pads[i].face[3]);
     if (es_label_based(line, n, face, refs->es_input))
