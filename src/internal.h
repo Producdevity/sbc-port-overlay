@@ -255,11 +255,12 @@ typedef struct {
        to ES's a. */
     const char *es_input[2];
 } spo_pad_refs;
-/* Copies SDL mapping lines from config to out (strlen(config) + 1 bytes), exchanging the a/b and
-   x/y bindings of each line that binds face buttons by label, so SDL's a is the bottom button.
-   changed sees each such line. Returns their count. */
-size_t spo_pad_positional(const char *config, const spo_pad_refs *refs, char *out,
-                          void (*changed)(const char *line, void *user), void *user);
-/* Applies spo_pad_positional to SDL_GAMECONTROLLERCONFIG. */
-void spo_pad_positional_env(void);
+/* Copies SDL mapping lines from config to out (2 * strlen(config) + 1 bytes), exchanging the a/b
+   and x/y bindings of each line that binds face buttons by label, so SDL's a is the bottom button,
+   and adding the right stick a known pad's line leaves out. changed sees each line that differs.
+   Returns their count. */
+size_t spo_pad_correct(const char *config, const spo_pad_refs *refs, char *out,
+                       void (*changed)(const char *line, void *user), void *user);
+/* Applies spo_pad_correct to SDL_GAMECONTROLLERCONFIG. */
+void spo_pad_correct_env(void);
 #endif

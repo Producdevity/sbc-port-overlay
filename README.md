@@ -23,7 +23,7 @@ Settings menu and performance overlay for Linux ports on ARM handhelds
 - Ports can add their own settings pages and counters. Settings are saved per
   port.
 - SDL's face buttons are positional inside the port: label-based mappings the
-  overlay recognises (R36S on AmberELEC and PortMaster, muOS' retro layout,
+  overlay recognises (R36S on AmberELEC and PortMaster, RG DS, muOS' retro layout,
   KNULLI's "SWITCH A/B and X/Y", ROCKNIX's default PortMaster layout) are
   rewritten at startup. A per-port Face buttons option swaps A with B and X
   with Y on top. Neither changes anything outside the port's own process.

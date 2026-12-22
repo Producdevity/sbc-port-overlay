@@ -45,11 +45,11 @@ static void changed(const char *line, void *user) {
     snprintf(reported, sizeof(reported), "%.*s", (int)strcspn(line, "\n"), line);
 }
 static void check_refs(const char *in, const spo_pad_refs *refs, const char *want, size_t count) {
-    char *out = malloc(strlen(in) + 1);
+    char *out = malloc(2 * strlen(in) + 1);
     assert(out);
     reports = 0;
-    memset(out, '?', strlen(in) + 1);
-    assert(spo_pad_positional(in, refs, out, changed, NULL) == count);
+    memset(out, '?', 2 * strlen(in) + 1);
+    assert(spo_pad_correct(in, refs, out, changed, NULL) == count);
     if (strcmp(out, want)) {
         fprintf(stderr, "got:  %s\nwant: %s\n", out, want);
         abort();
@@ -86,6 +86,29 @@ static void go_super(void) {
     check(GO_GUID ",GO,a:b1,b:b0,x:b2,", NULL, NULL, GO_GUID ",GO,a:b1,b:b0,x:b2,", 0);
     check(GO_GUID ",GO,a:b1,b:b0,x:b2,y:b3,a:b1", NULL, NULL,
           GO_GUID ",GO,a:b1,b:b0,x:b2,y:b3,a:b1", 0);
+}
+/* The RG DS as BananaOS maps it: by label and without the right stick. */
+#define BANANA(a, b, x, y)                                                                         \
+    "19009b4d4b4800000111000000010000,retrogame_joypad,a:" a ",b:" b ",back:b8,dpdown:b14,"        \
+    "dpleft:b15,dpright:b16,dpup:b13,leftshoulder:b4,leftstick:b11,lefttrigger:b6,leftx:a0,"       \
+    "lefty:a1,rightshoulder:b5,rightstick:b12,righttrigger:b7,start:b9,x:" x ",y:" y               \
+    ",platform:Linux,"
+#define LEFT ",leftx:a0,lefty:a1"
+static void right_stick(void) {
+    check(BANANA("b1", "b0", "b2", "b3"), NULL, NULL,
+          BANANA("b0", "b1", "b3", "b2") "rightx:a2,righty:a3,", 1);
+    check(BANANA("b0", "b1", "b3", "b2") "\r\n" OTHER "\n", NULL, NULL,
+          BANANA("b0", "b1", "b3", "b2") "rightx:a2,righty:a3,\r\n" OTHER "\n", 1);
+    check(GO_GUID ",GO" LEFT, NULL, NULL, GO_GUID ",GO" LEFT ",rightx:a2,righty:a3,", 1);
+    /* Bound, its axes in use, no left stick or an unknown pad: left alone. */
+    check(GO_GUID ",GO" LEFT ",rightx:a3,", NULL, NULL, GO_GUID ",GO" LEFT ",rightx:a3,", 0);
+    check(GO_GUID ",GO" LEFT ",+righty:+a3,", NULL, NULL, GO_GUID ",GO" LEFT ",+righty:+a3,", 0);
+    check(GO_GUID ",GO" LEFT ",lefttrigger:a2,", NULL, NULL, GO_GUID ",GO" LEFT ",lefttrigger:a2,",
+          0);
+    check(GO_GUID ",GO" LEFT ",lefttrigger:a2~,", NULL, NULL,
+          GO_GUID ",GO" LEFT ",lefttrigger:a2~,", 0);
+    check(GO_GUID ",GO,leftx:a0,", NULL, NULL, GO_GUID ",GO,leftx:a0,", 0);
+    check(OTHER_GUID ",Pad" LEFT, NULL, NULL, OTHER_GUID ",Pad" LEFT, 0);
 }
 static void muos(void) {
     check(MUOS_RETRO, retro_db, modern_db, MUOS_MODERN, 1);
@@ -181,13 +204,6 @@ static void unrelated(void) {
 }
 /* The RG DS pad mapped by label, with and without the checksum of its name. */
 static void rg_ds(void) {
-#define RGDS_TAIL ",leftshoulder:b4,lefttrigger:b6,leftx:a0,lefty:a1,start:b9,"
-    check("19009b4d4b4800000111000000010000,retrogame_joypad,a:b1,b:b0" RGDS_TAIL
-          "x:b2,y:b3,platform:Linux,",
-          NULL, NULL,
-          "19009b4d4b4800000111000000010000,retrogame_joypad,a:b0,b:b1" RGDS_TAIL
-          "x:b3,y:b2,platform:Linux,",
-          1);
     check("190000004b4800000111000000010000,retrogame_joypad,a:b1,b:b0,x:b2,y:b3,", NULL, NULL,
           "190000004b4800000111000000010000,retrogame_joypad,a:b0,b:b1,x:b3,y:b2,", 1);
     const char *positional =
@@ -220,6 +236,7 @@ static void malformed(void) {
 int main(void) {
     go_super();
     rg_ds();
+    right_stick();
     muos();
     es_input();
     unrelated();

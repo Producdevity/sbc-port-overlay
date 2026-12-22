@@ -87,7 +87,7 @@ label-based when:
 
 - its GUID is a pad in `src/pad.c` whose physical layout is verified and its
   `a`, `b`, `x` and `y` bindings are that pad's label-based ones. Today this is
-  the R36S GO-Super Gamepad as AmberELEC and PortMaster map it
+  the R36S' GO-Super Gamepad and the RG DS' retrogame_joypad
   (`a:b1,b:b0,x:b2,y:b3`), or
 - muOS' `retro.txt` and `modern.txt` in
   `/opt/muos/share/info/gamecontrollerdb/` both have the pad, the line's
@@ -102,6 +102,11 @@ label-based when:
 
   The check assumes the pad was set up in EmulationStation as it asks, with `a`
   on the east button.
+
+The same pads get the right stick (`rightx:a2,righty:a3`) when their line binds
+the left one and leaves out the right one, as BananaOS does on the RG DS. A
+right stick added later with `SDL_GameControllerAddMapping` has no effect: SDL
+ranks the environment variable higher.
 
 Each pad changed is named once on stderr. Mappings loaded from
 `SDL_GAMECONTROLLERCONFIG_FILE` or added with `SDL_GameControllerAddMapping`

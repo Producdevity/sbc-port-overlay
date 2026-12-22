@@ -15,10 +15,12 @@ typedef struct {
     size_t len;
 } span;
 
-/* Pads whose physical layout is verified, with the label-based bindings of a, b, x and y. */
+/* Pads whose physical layout is verified, with the label-based bindings of a, b, x and y. All have
+   the right stick on axes 2 and 3. */
+#define RIGHT_STICK "rightx:a2,righty:a3,"
 static const struct {
     const char *guid, *face[FACES];
-} label_pads[] = {
+} known_pads[] = {
     /* GO-Super Gamepad (R36S, odroidgo3-joypad): A east b1, B south b0, X north b2, Y west b3. */
     {"190000004b4800000011000000010000", {"b1", "b0", "b2", "b3"}},
     /* retrogame_joypad (RG DS): the same buttons. */
@@ -174,14 +176,38 @@ static int es_label_based(const char *line, size_t n, const span face[FACES],
                 return es_bound(pad, face);
     return 0;
 }
+static int known_pad(const char *line, size_t n) {
+    span guid = field(line, n, 0);
+    size_t i;
+    for (i = 0; i < sizeof(known_pads) / sizeof(known_pads[0]); i++)
+        if (same_pad(guid, known_pads[i].guid))
+            return (int)i;
+    return -1;
+}
+/* A known pad's line with the left stick bound and neither the right one nor its axes. */
+static int lacks_right_stick(const char *line, size_t n) {
+    int left = 0;
+    size_t i;
+    span f;
+    if (known_pad(line, n) < 0)
+        return 0;
+    for (i = 2; (f = field(line, n, i)).at; i++) {
+        const char *axis = f.len > 2 ? f.at + f.len - 2 : "";
+        if ((f.len >= 6 && !memcmp(f.at, "right", 5) && (f.at[5] == 'x' || f.at[5] == 'y')) ||
+            (f.len > 2 && (!memcmp(axis, "a2", 2) || !memcmp(axis, "a3", 2))) ||
+            (f.len > 3 && (!memcmp(axis - 1, "a2~", 3) || !memcmp(axis - 1, "a3~", 3))))
+            return 0;
+        left |= same(f, "leftx:a0") | same(f, "lefty:a1") << 1;
+    }
+    return left == 3;
+}
 static int label_based(const char *line, size_t n, const span face[FACES],
                        const spo_pad_refs *refs) {
     span guid = field(line, n, 0), r[FACES], m[FACES];
-    size_t i;
-    for (i = 0; i < sizeof(label_pads) / sizeof(label_pads[0]); i++)
-        if (same_pad(guid, label_pads[i].guid))
-            return same(face[0], label_pads[i].face[0]) && same(face[1], label_pads[i].face[1]) &&
-                   same(face[2], label_pads[i].face[2]) && same(face[3], label_pads[i].face[3]);
+    int pad = known_pad(line, n);
+    if (pad >= 0)
+        return same(face[0], known_pads[pad].face[0]) && same(face[1], known_pads[pad].face[1]) &&
+               same(face[2], known_pads[pad].face[2]) && same(face[3], known_pads[pad].face[3]);
     if (es_label_based(line, n, face, refs->es_input))
         return 1;
     /* muOS' retro layout binds by label and modern by position. Only an exact exchange of the
@@ -192,14 +218,16 @@ static int label_based(const char *line, size_t n, const span face[FACES],
            same_span(r[1], m[0]) && same_span(r[2], m[3]) && same_span(r[3], m[2]);
 }
 
-size_t spo_pad_positional(const char *config, const spo_pad_refs *refs, char *out,
-                          void (*changed)(const char *line, void *user), void *user) {
+size_t spo_pad_correct(const char *config, const spo_pad_refs *refs, char *out,
+                       void (*changed)(const char *line, void *user), void *user) {
     static const int other[FACES] = {1, 0, 3, 2};
     size_t count = 0;
     while (*config) {
         size_t n = line_end(config), rest, i;
+        int swap, stick = lacks_right_stick(config, n);
         span face[FACES], f;
-        if (faces(config, n, face) && label_based(config, n, face, refs)) {
+        swap = faces(config, n, face) && label_based(config, n, face, refs);
+        if (swap) {
             char *o = out;
             span first = field(config, n, 2);
             memcpy(o, config, (size_t)(first.at - config));
@@ -218,15 +246,24 @@ size_t spo_pad_positional(const char *config, const spo_pad_refs *refs, char *ou
                     o += 2 + v.len;
                 }
             }
+        } else
+            memcpy(out, config, n);
+        out += n;
+        if (stick) {
+            if (out[-1] != ',')
+                *out++ = ',';
+            memcpy(out, RIGHT_STICK, sizeof(RIGHT_STICK) - 1);
+            out += sizeof(RIGHT_STICK) - 1;
+        }
+        if (swap || stick) {
             if (changed)
                 changed(config, user);
             count++;
-        } else
-            memcpy(out, config, n);
+        }
         rest = strcspn(config + n, "\n");
         rest += config[n + rest] == '\n';
-        memcpy(out + n, config + n, rest);
-        out += n + rest;
+        memcpy(out, config + n, rest);
+        out += rest;
         config += n + rest;
     }
     *out = 0;
@@ -265,15 +302,15 @@ static void log_pad(const char *line, void *user) {
             return;
     if (seen->count < 8 && guid.len < sizeof(seen->guid[0]))
         snprintf(seen->guid[seen->count++], sizeof(seen->guid[0]), "%.*s", (int)guid.len, guid.at);
-    fprintf(stderr, "spo: positional face buttons for %.*s (%.*s)\n", (int)name.len, name.at,
+    fprintf(stderr, "spo: corrected the mapping of %.*s (%.*s)\n", (int)name.len, name.at,
             (int)guid.len, guid.at);
 }
-void spo_pad_positional_env(void) {
+void spo_pad_correct_env(void) {
     const char *config = getenv("SDL_GAMECONTROLLERCONFIG");
     char *retro, *modern, *os, *es[2] = {NULL, NULL}, *out;
     spo_pad_refs refs;
     logged seen = {{{0}}, 0};
-    if (!config || !*config || !(out = malloc(strlen(config) + 1)))
+    if (!config || !*config || !(out = malloc(2 * strlen(config) + 1)))
         return;
     retro = read_text(MUOS_DB "retro.txt");
     modern = retro ? read_text(MUOS_DB "modern.txt") : NULL;
@@ -288,7 +325,7 @@ void spo_pad_positional_env(void) {
         free(os);
     }
     refs = (spo_pad_refs){retro, modern, {es[0], es[1]}};
-    if (spo_pad_positional(config, &refs, out, log_pad, &seen))
+    if (spo_pad_correct(config, &refs, out, log_pad, &seen))
         setenv("SDL_GAMECONTROLLERCONFIG", out, 1);
     free(retro);
     free(modern);

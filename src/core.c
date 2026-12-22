@@ -15,8 +15,8 @@ __attribute__((constructor(101)))
 #else
 __attribute__((constructor))
 #endif
-static void positional_face_buttons(void) {
-    spo_pad_positional_env();
+static void correct_pad_mappings(void) {
+    spo_pad_correct_env();
 }
 _Static_assert(sizeof(spo_vertex) == 20, "vertex ABI");
 _Static_assert(sizeof(spo_context) < 1024 * 1024, "CPU storage budget");
