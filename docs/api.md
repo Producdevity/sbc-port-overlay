@@ -31,6 +31,22 @@ error to reject the value.
 for example the result of an action. A settings error shown there takes
 precedence. It may be called from an `on_action` callback.
 
+In C++, `spo::page` from `spo.hpp` stores each option straight into an atomic,
+whose value at registration is the default:
+
+```cpp
+std::atomic<bool> invert_y{false};
+std::atomic<int> layout{0};
+static const char *const layouts[] = {"GameCube", "HD"};
+
+spo::page game("game", "Game");
+game.toggle("invert_y", "Invert camera Y", "Right stick up looks up", invert_y)
+    .choice("layout", "Button layout", "HD: L2 aims, R2 fires", layouts, layout);
+if (game.result() != SPO_OK) { /* the first error */ }
+```
+
+Ports keep the player's game settings in a tab called Game.
+
 ## Counters and indicators
 
 Up to 8 of each.
