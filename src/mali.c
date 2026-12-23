@@ -35,6 +35,9 @@ int spo_mali_gpu_supported(uint32_t gpu_id) {
         return 0;
     }
 }
+int spo_mali_reader_features(uint32_t minor) {
+    return minor >= 27;
+}
 int spo_gpu_load_percent(uint64_t active, double clock_mhz, uint64_t elapsed_ns, double *out) {
     double cycles, load;
     if (!(clock_mhz > 0) || !isfinite(clock_mhz) || !elapsed_ns)
@@ -174,7 +177,8 @@ spo_mali *spo_mali_open(const char *path) {
     if (mali->reader < 0)
         goto fail;
     memset(&api, 0, sizeof(api));
-    if (ioctl_retry(mali->reader, IOCTL_API_VERSION_FEATURES, &api)) {
+    if (!spo_mali_reader_features(version.minor) ||
+        ioctl_retry(mali->reader, IOCTL_API_VERSION_FEATURES, &api)) {
         memset(&api, 0, sizeof(api));
         if (ioctl_retry(mali->reader, IOCTL_API_VERSION, &api.version))
             goto fail;

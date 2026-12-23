@@ -20,4 +20,7 @@ uint32_t spo_mali_jm_active(const uint8_t *block);
 /* True for GPUs whose dumps put the job manager block first (Bifrost and later job manager GPUs).
  */
 int spo_mali_gpu_supported(uint32_t gpu_id);
+/* True when the kbase driver 11.`minor` knows the reader's version request with features. Older
+ * drivers log a kernel warning with a stack trace for it. */
+int spo_mali_reader_features(uint32_t minor);
 #endif

@@ -366,6 +366,8 @@ static void gpu_counters(void) {
     assert(spo_mali_jm_active(block) == value);
     assert(spo_mali_gpu_supported(0x70930000) && !spo_mali_gpu_supported(0x07500000) &&
            !spo_mali_gpu_supported(0));
+    assert(!spo_mali_reader_features(13) && !spo_mali_reader_features(26) &&
+           spo_mali_reader_features(27) && spo_mali_reader_features(33));
     spo_mali_device = "/nonexistent/mali0";
     assert(!spo_mali_open(spo_mali_device));
     spo_mali_device = "/dev/null";
