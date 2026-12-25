@@ -1,12 +1,14 @@
 # Contributing
 
+Rules for changes:
+
 - Per frame: one draw call, no allocations, no file reads, no waiting on the
   sampler thread.
 - Any GL state the backend touches is saved and restored. Add new state to
   `tests/test_gl.c`.
 - Keep GL and SDL types out of `spo.h`.
-- The second screen never draws, swaps or waits on the game thread; the game
-  thread only lays out and copies a mesh.
+- The second screen draws and swaps on its own thread. The game thread only lays
+  out and copies a mesh, and never waits for it.
 
 ## Tests
 

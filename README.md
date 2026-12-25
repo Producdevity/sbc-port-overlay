@@ -10,33 +10,30 @@ Settings menu and performance overlay for Linux ports on ARM handhelds
 <img src="docs/images/overlay-full.png" alt="The Full preset over Animal Crossing on an RG DS" width="320">
 </p>
 
-- Tap Menu to open it. Menu+button firmware hotkeys keep working.
-- The menu has tabs: Overlay, Show, one per port page and About. L1 and R1
-  switch tabs, and the menu saves when it closes.
-- Every value is its own toggle: FPS, frame time, 1% low, frame graph, CPU and
-  GPU load, clocks, temperature, RAM, the game's memory, battery, charging,
-  power draw, and each port counter and indicator. Presets (Off, FPS, Basic,
-  Graph, Full) set the toggles; the preset reads Custom when they match none.
+- Tap Menu to open the settings menu. Firmware hotkeys that use Menu with
+  another button keep working.
+- The menu has the tabs Overlay, Show, one per port page, and About. L1 and R1
+  switch tabs. Settings are saved per port when the menu closes.
+- The overlay can show FPS, frame time, 1% low, a frame graph, CPU and GPU load,
+  clocks, temperature, RAM, the game's memory, battery, charging, power draw,
+  and counters and indicators from the port. Each has its own toggle, and the
+  presets are Off, FPS, Basic, Graph and Full.
 - Rows and colours follow MangoHud: FPS is red below 30, yellow below 60 and
-  green from there, and CPU and GPU load turn yellow at 60% and red at 90%. A
-  colour change shows after it has held for a second.
-- Ports can add their own settings pages and counters. Settings are saved per
-  port.
-- SDL's face buttons are positional inside the port: label-based mappings the
-  overlay recognises (R36S on AmberELEC and PortMaster, RG DS, muOS' retro layout,
-  KNULLI's "SWITCH A/B and X/Y", ROCKNIX's default PortMaster layout) are
-  rewritten at startup. A per-port Face buttons option swaps A with B and X
-  with Y on top. Neither changes anything outside the port's own process.
-- On a handheld with two screens the overlay and its menu go to the second
-  screen, and the Overlay tab can move them back over the game.
-- An optional preload shim adds the overlay to an SDL2 port that does not link
-  the library, and an ini file can declare that port's settings.
-- Each frame is a single draw call, with no allocations. Stats are read once a
-  second on a background thread.
+  green above. CPU and GPU load turn yellow at 60% and red at 90%.
+- On firmware that maps the face buttons by label, the overlay rewrites the
+  mapping for the port, so SDL's A is always the bottom button. The Face buttons
+  option swaps A with B and X with Y for one port. See
+  [Face buttons](docs/api.md#face-buttons).
+- On a handheld with two screens the overlay and its menu open on the second
+  screen. The Overlay tab can move them back over the game.
+- A preload shim adds the overlay to an SDL2 port that doesn't link the library,
+  and an ini file can declare that port's settings.
+- Each frame is one draw call with no allocations. A background thread reads the
+  system's values once a second.
 
 <p align="center"><img src="docs/images/overlay-second-screen.png" alt="Nookery on the top screen of an RG DS and the overlay on the lower screen" width="320"></p>
 
-## Usage
+## Use in a port
 
 ```c
 static void *resolve(const char *name, void *user) {
@@ -50,7 +47,7 @@ config.get_proc_address = resolve;
 config.config_path = "conf/overlay.ini";
 config.port_name = "My Port";
 config.port_version = "1.0";
-config.port_author = "Your name"; /* optional: "Port by Your name" for 5 s at start and on About */
+config.port_author = "Your name"; /* optional, shown at start and on the About tab */
 spo_init(&config);
 
 while (SDL_PollEvent(&event)) {
@@ -80,15 +77,19 @@ add_subdirectory(third_party/sbc-port-overlay)
 target_link_libraries(my_port PRIVATE spo::static spo::sdl2)
 ```
 
-For an SDL2 port that does not link the library, build the shim with
-`tools/build_preload.sh OUTPUT_DIR` (needs Docker with ARM64 support) and start
-the port with `LD_PRELOAD=libspo_preload.so`; see
-[docs/api.md](docs/api.md#preload-shim).
+For an SDL2 port that doesn't link the library, build the
+[preload shim](docs/api.md#preload-shim) with `tools/build_preload.sh OUTPUT_DIR`
+(needs Docker with ARM64 support) and start the port with
+`LD_PRELOAD=libspo_preload.so`.
 
 Tests: `cmake -S . -B build && cmake --build build && ctest --test-dir build`.
 
-To build ports for these devices with an AI coding agent, see the
-[handheld development skill](https://github.com/Producdevity/sbc-handheld-development-skill).
+The [handheld development skill](https://github.com/Producdevity/sbc-handheld-development-skill)
+helps AI coding agents build ports for these devices.
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License
 
