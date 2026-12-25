@@ -150,7 +150,7 @@ int32_t spo_handle_input(uint32_t id, spo_button button, uint32_t pressed) {
     } else {
         p->held &= ~bit;
         if (button == SPO_GUIDE) {
-            /* Menu+volume and other hotkeys outside the pad only show up as a long hold. */
+            /* Hotkeys outside the pad, such as Menu+volume, only show up as a long hold. */
             int click = p->guide && p->armed && spo_now() - p->guide_at < SPO_GUIDE_TAP_NS;
             p->guide = p->armed = 0;
             if (click) {

@@ -86,7 +86,6 @@ static void face_buttons(void) {
     assert(mapped(SDL_CONTROLLERBUTTONUP, SDL_CONTROLLER_BUTTON_Y) == SDL_CONTROLLER_BUTTON_X);
     for (i = 4; i < 21; i++)
         assert(mapped(SDL_CONTROLLERBUTTONDOWN, (Uint8)i) == i);
-    /* Other events are left alone. */
     memset(&event, 0, sizeof(event));
     event.type = SDL_CONTROLLERAXISMOTION;
     event.caxis.axis = 1;
@@ -97,8 +96,8 @@ static void face_buttons(void) {
     event.type = SDL_JOYBUTTONDOWN;
     spo_map_sdl_event(&event);
     assert(event.jbutton.button == 0);
-    /* The overlay reads the events as the system reports them: Guide still opens the menu,
-       and the menu's Back (B, East) still closes it. */
+    /* The overlay reads the events as the system reports them: Guide opens the menu, and the
+       menu's Back (B, East) closes it. */
     pad_button(7, SDL_CONTROLLERBUTTONDOWN, SDL_CONTROLLER_BUTTON_GUIDE);
     pad_button(7, SDL_CONTROLLERBUTTONUP, SDL_CONTROLLER_BUTTON_GUIDE);
     assert(spo_menu_is_open());

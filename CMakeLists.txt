@@ -9,7 +9,7 @@ option(SPO_BUILD_TESTS "Build host tests" ON)
 option(SPO_BUILD_GL_TESTS "Build EGL/GLES integration tests (Linux Mesa)" OFF)
 option(SPO_BUILD_SDL2 "Build optional SDL2 adapter" OFF)
 option(SPO_BUILD_EXAMPLES "Build integration examples and SDL demo" OFF)
-# A host that already builds SDL3 (SDL3::SDL3 is a target) gets the SDL3 second-screen adapter.
+# A host that already builds SDL3 gets the SDL3 second-screen adapter.
 if(NOT DEFINED SPO_BUILD_SDL3 AND TARGET SDL3::SDL3)
   set(SPO_BUILD_SDL3 ON)
 endif()

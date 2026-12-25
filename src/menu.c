@@ -38,7 +38,6 @@ typedef struct {
     const char *text;
 } entry;
 
-/* The Show tab is one flat list: a heading per group, then its toggles. */
 static int show_entries(int want, entry *out) {
     int n = 0;
     size_t k;
@@ -384,8 +383,8 @@ static void tap(int x, int y) {
     else
         spo->cursor = row;
 }
-/* phase: 0 down, 1 move, 2 up; x and y are pixels of the surface the menu was laid out for. A tap
-   acts on the row, tab or panel edge under it; a vertical drag over the rows scrolls them. */
+/* phase: 0 down, 1 move, 2 up; x and y are pixels of the surface the menu was laid out for. A
+   tap acts on the row, tab or panel edge under it; a vertical drag over the rows scrolls them. */
 int32_t spo_ui_pointer(uint32_t phase, int32_t x, int32_t y) {
     const spo_hit *h;
     if (!spo || !spo->open || !spo->hit.valid)

@@ -72,12 +72,12 @@ static void go_super(void) {
     check(AMBERELEC_LABEL, NULL, NULL, AMBERELEC_POSITIONAL, 1);
     assert(!strcmp(reported, AMBERELEC_LABEL));
     check(PORTMASTER_LABEL, NULL, NULL, PORTMASTER_POSITIONAL, 1);
-    /* AC's launcher appends PortMaster's line after AmberELEC's. */
+    /* Animal Crossing's launcher appends PortMaster's line after AmberELEC's. */
     check(AMBERELEC_LABEL "\n" PORTMASTER_LABEL "\n", NULL, NULL,
           AMBERELEC_POSITIONAL "\n" PORTMASTER_POSITIONAL "\n", 2);
     check(AMBERELEC_LABEL "\r\n" PORTMASTER_LABEL "\r\n", NULL, NULL,
           AMBERELEC_POSITIONAL "\r\n" PORTMASTER_POSITIONAL "\r\n", 2);
-    /* The table holds the GUID whatever the case, and the muOS files do not apply to it. */
+    /* The GUID matches whatever its case, and the muOS files do not apply to it. */
     check("190000004B4800000011000000010000,GO,a:b1,b:b0,x:b2,y:b3,", NULL, NULL,
           "190000004B4800000011000000010000,GO,a:b0,b:b1,x:b3,y:b2,", 1);
     /* Already positional, or bound some other way: left alone. */
@@ -115,7 +115,6 @@ static void muos(void) {
     check(MUOS_MODERN, retro_db, modern_db, MUOS_MODERN, 0);
     check(MUOS_RETRO, NULL, NULL, MUOS_RETRO, 0);
     check(MUOS_RETRO, retro_db, NULL, MUOS_RETRO, 0);
-    /* Without the pad in both files nothing is known about it. */
     check(MUOS_RETRO, "# empty\n", modern_db, MUOS_RETRO, 0);
     /* Same bindings in both layouts. */
     check(MUOS_RETRO, retro_db, retro_db, MUOS_RETRO, 0);
@@ -188,7 +187,6 @@ static void es_input(void) {
                             "<input name=\"x\" type=\"button\" id=\"3\" />\n"
                             "<input name=\"y\" type=\"button\" id=\"2\" />\n")),
              NULL, H700_LABEL, 0);
-    /* A pad's inputs end with its element. */
     check_es(H700_LABEL,
              ES_FILE(ES_PAD("H700 Gamepad", H700_GUID, "")
                          ES_PAD("Xbox 360", OTHER_GUID, ES_INPUT("1", "0", "3", "2"))),

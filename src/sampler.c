@@ -37,7 +37,8 @@ static void publish(spo_sampler *sample, uint64_t call_start, int account) {
     pack(words, SPO_PUB_CYCLES, sample->cycles);
     pack(words, SPO_PUB_READS, sample->reads);
     pack(words, SPO_PUB_MAX, sample->cycle_max);
-    /* Atomic payload words plus a sequentially consistent sequence avoid C data races. */
+    /* The sequence counter keeps readers from seeing a half-written sample; the payload words
+       are atomic. */
     atomic_fetch_add(&sample->sequence, 1);
     for (i = 0; i < SPO_PUB_WORDS; i++)
         atomic_store(&sample->words[i], words[i]);

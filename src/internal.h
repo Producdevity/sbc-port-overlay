@@ -82,8 +82,8 @@ typedef struct {
 } spo_metric;
 typedef struct spo_sampler spo_sampler;
 /* The second screen, supplied by the SDL adapter (src/screen.c). routed() reports whether the
-   overlay is laid out for it and gives its size; it may open the window when something is
-   shown. submit(NULL) says the overlay no longer goes there. */
+   overlay is laid out for it and gives its size; it may open the window. submit(NULL) says the
+   overlay no longer goes there. */
 typedef struct spo_sink {
     int (*available)(void);
     int (*routed)(int show, uint32_t *width, uint32_t *height);
@@ -248,17 +248,16 @@ spo_result spo_gl1_backend_draw(const spo_mesh *, uint32_t, uint32_t, uint32_t *
 #define SPO_HOLD_NS UINT64_C(1000000000)
 void spo_history_push(uint64_t);
 void spo_colours_step(uint64_t);
-/* The firmware's files to judge a mapping by, each the file's text or NULL. */
+/* Firmware files a mapping is judged by: each the file's text or NULL. */
 typedef struct {
     const char *retro, *modern; /* muOS' controller databases */
-    /* EmulationStation's es_input.cfg, the user's first; only where the firmware may bind SDL's a
-       to ES's a. */
+    /* EmulationStation's es_input.cfg, the user's first; set only where the firmware may bind
+       SDL's a to ES's a. */
     const char *es_input[2];
 } spo_pad_refs;
-/* Copies SDL mapping lines from config to out (2 * strlen(config) + 1 bytes), exchanging the a/b
-   and x/y bindings of each line that binds face buttons by label, so SDL's a is the bottom button,
-   and adding the right stick a known pad's line leaves out. changed sees each line that differs.
-   Returns their count. */
+/* Copies SDL mapping lines from config to out (2 * strlen(config) + 1 bytes), making lines that
+   bind face buttons by label positional (SDL's a at the bottom) and adding a right stick that a
+   known pad's line leaves out. changed sees each line that differs. Returns their count. */
 size_t spo_pad_correct(const char *config, const spo_pad_refs *refs, char *out,
                        void (*changed)(const char *line, void *user), void *user);
 /* Applies spo_pad_correct to SDL_GAMECONTROLLERCONFIG. */

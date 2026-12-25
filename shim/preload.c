@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: MIT */
-/* LD_PRELOAD shim: draws the overlay in an SDL2 application that renders with OpenGL, GLES or
-   SDL_Renderer and does not link the library, and feeds it the application's events.
+/* LD_PRELOAD shim: adds the overlay to an SDL2 application that renders with OpenGL, GLES or
+   SDL_Renderer and does not link the library.
    Environment: SPO_CONFIG (settings file path), SPO_SETTINGS (declaration file, see docs),
    SPO_PORT_NAME, SPO_PORT_VERSION. */
 #define _GNU_SOURCE
@@ -102,8 +102,7 @@ static int draws_with_gl(SDL_Renderer *renderer) {
     }
     return gl;
 }
-/* SDL_RenderPresent swaps through SDL's internal functions, which SDL_GL_SwapWindow's hook does not
-   see. */
+/* SDL_RenderPresent swaps inside SDL, past SDL_GL_SwapWindow's hook. */
 EXPORT void SDL_RenderPresent(SDL_Renderer *renderer) {
     NEXT(present_fn, "SDL_RenderPresent");
     if (renderer && draws_with_gl(renderer)) {
@@ -119,9 +118,8 @@ EXPORT void SDL_RenderPresent(SDL_Renderer *renderer) {
     fn(renderer);
     presenting = 0;
 }
-/* A consumed event is dropped and the next one is read. An SDL build may route SDL_PollEvent
-   through the exported SDL_WaitEventTimeout, which reaches the hook below; only the outermost call
-   applies "Face buttons", since the swap undoes itself when applied twice. */
+/* An SDL build may route SDL_PollEvent through the exported SDL_WaitEventTimeout, which is
+   hooked too; only the outermost call applies "Face buttons", since swapping twice undoes it. */
 EXPORT int SDL_PollEvent(SDL_Event *event) {
     int r;
     NEXT(poll_fn, "SDL_PollEvent");
@@ -155,8 +153,8 @@ EXPORT int SDL_WaitEventTimeout(SDL_Event *event, int timeout) {
 EXPORT int SDL_WaitEvent(SDL_Event *event) {
     return SDL_WaitEventTimeout(event, -1);
 }
-/* The menu owns the controller while it is open; applications that read state instead of
-   events must not see it. The overlay's own reads (spo_raw_buttons) stay raw. */
+/* The menu owns the controller while it is open; applications that read state instead of events
+   must not see it. The overlay's own reads (spo_raw_buttons) stay raw. */
 EXPORT Uint8 SDL_GameControllerGetButton(SDL_GameController *c, SDL_GameControllerButton b) {
     NEXT(button_fn, "SDL_GameControllerGetButton");
     if (state != 1)

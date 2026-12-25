@@ -15,8 +15,7 @@ typedef struct {
     size_t len;
 } span;
 
-/* Pads whose physical layout is verified, with the label-based bindings of a, b, x and y. All have
-   the right stick on axes 2 and 3. */
+/* Pads whose physical layout is verified, with the label-based bindings of a, b, x and y. */
 #define RIGHT_STICK "rightx:a2,righty:a3,"
 static const struct {
     const char *guid, *face[FACES];
@@ -100,7 +99,7 @@ static int same_faces(const span a[FACES], const span b[FACES]) {
             return 0;
     return 1;
 }
-/* The faces of the last line in db for guid, as SDL keeps the last mapping it reads. */
+/* The last line in db for guid counts, as SDL keeps the last mapping it reads. */
 static int db_faces(const char *db, span guid, span face[FACES]) {
     int found = 0;
     span f[FACES];
@@ -163,8 +162,8 @@ static int es_bound(const char *pad, const span face[FACES]) {
     }
     return found == (1 << FACES) - 1;
 }
-/* EmulationStation's a, b, x and y are the east, south, north and west buttons. The pad is looked
-   up as KNULLI's configgen does: GUID and name, then GUID, in the user's file first. */
+/* EmulationStation's a, b, x and y are the east, south, north and west buttons. The pad is
+   looked up as KNULLI's configgen does: GUID and name, then GUID, in the user's file first. */
 static int es_label_based(const char *line, size_t n, const span face[FACES],
                           const char *const es_input[2]) {
     span guid = field(line, n, 0), name = field(line, n, 1);

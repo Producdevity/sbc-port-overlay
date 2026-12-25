@@ -487,7 +487,6 @@ int main(int argc, char **argv) {
     assert(frame(640, 480) == SPO_OK);
     assert(draw_calls == 1 && upload_calls == 0);
     assert(texture_calls == 0 && bar_uploads == 1);
-    /* Every bar reaches the screen as the ring turns. */
     spo_reset_timing();
     for (i = 0; i < 520; i++) {
         spo_history_push(16666000);

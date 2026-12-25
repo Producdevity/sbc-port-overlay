@@ -64,7 +64,7 @@ static int reset_scene;
 static spo_sampling_stats sampling_begin;
 static double warm_cpu_sum, warm_cpu_max;
 static size_t warm_cpu_count;
-/* Fixed readings for review renders; the overlay is otherwise fed by the sampler. */
+/* Fixed readings for review renders. */
 static void simulate_readings(int bad) {
     static const double normal[SPO_ITEM_COUNT] = {
         [SPO_SYSTEM_CPU] = 34,  [SPO_GPU_LOAD] = 62,
@@ -618,7 +618,7 @@ int main(int argc, char **argv) {
         }
     printf("video_driver,%s\n", SDL_GetCurrentVideoDriver());
     if (trace_input) {
-        /* Grab SDL's client so the suspended frontend cannot queue test events. */
+        /* Grab the pad so the suspended frontend cannot queue test events. */
         if (!grab_input(input_node)) {
             fprintf(stderr, "Could not exclusively grab the SDL input client\n");
             goto done;

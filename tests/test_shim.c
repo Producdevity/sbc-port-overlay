@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: MIT */
 /* An SDL2 application that does not link the overlay, run with libspo_preload.so in LD_PRELOAD:
-   the shim must swallow the menu's input, save a setting declared in a settings file and apply
-   "Face buttons" to events and controller state, once per read. */
+   the shim must swallow the menu's input, save a declared setting and apply "Face buttons" once
+   per read. */
 #include <SDL.h>
 #include <SDL_syswm.h>
 #include <X11/Xlib.h>

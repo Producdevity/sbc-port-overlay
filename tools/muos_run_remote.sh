@@ -189,7 +189,7 @@ if [ "$cpu_khz" != 0 ]; then
 fi
 ran=1
 (
-    # Match the inspected SDL selection without its global symlink/cache writes.
+    # Selects the mapping file as muOS does, without its global symlink and cache writes.
     if [ "$(cat /opt/muos/config/settings/remap/layout)" = 1 ]; then style=modern; else style=retro; fi
     export SDL_GAMECONTROLLERCONFIG_FILE="/opt/muos/share/info/gamecontrollerdb/$style.txt"
     name=$(cat /opt/muos/device/config/sdl/name)

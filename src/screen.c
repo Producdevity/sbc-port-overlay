@@ -1,8 +1,7 @@
 /* SPDX-License-Identifier: MIT */
 /* The second screen of a two-panel handheld, as a second SDL window. Included by sdl2.c and
-   sdl3.c, so a port that compiles one of them gets it. The window has its own GL context, shared
-   with the game's, and its own thread: the game thread only copies a mesh, never swaps or waits
-   for it. The SDL2 and SDL3 differences are in the block below. */
+   sdl3.c. The window has its own thread and a GL context shared with the game's: the game thread
+   copies a mesh and never swaps or waits for it. */
 #include "internal.h"
 #include <dirent.h>
 #include <stdarg.h>
@@ -53,7 +52,7 @@ static int make_current(SDL_Window *w, SDL_GLContext c) {
 static int get_attribute(SDL_GLAttr a, int *v) {
     return SDL_GL_GetAttribute(a, v) ? 0 : -1;
 }
-/* Displays are numbered by SDL's IDs, which are never 0; SDL2 numbers them from 0. */
+/* SDL3 displays are numbered by SDL's IDs, which are never 0; SDL2 numbers them from 0. */
 static int window_display(SDL_Window *w) {
     SDL_DisplayID id = SDL_GetDisplayForWindow(w);
     return id ? (int)id : -1;
@@ -129,8 +128,8 @@ typedef struct {
 } screen_state;
 static screen_state screen;
 #ifndef SPO_SDL3
-/* SDL_TouchFingerEvent gained windowID in 2.0.12 by appending a field; a port built against older
-   headers still runs on a newer library, so read it through this layout when the library has it. */
+/* SDL_TouchFingerEvent gained windowID in 2.0.12 as an appended field; a port built against
+   older headers may still run on a newer library. */
 typedef struct {
     Uint32 type, timestamp;
     SDL_TouchID touchId;
@@ -198,8 +197,7 @@ static int env_equals(const char *name, const char *a, const char *b) {
     const char *v = getenv(name);
     return v && (!strcmp(v, a) || (b && !strcmp(v, b)));
 }
-/* Connected internal panels. A connector's kind is part of its name (card0-DSI-1); which one is
-   which output is the compositor's business. */
+/* Connected internal panels, by the connector's kind in its name (card0-DSI-1). */
 static int internal_panels(void) {
     DIR *dir = opendir("/sys/class/drm");
     struct dirent *e;
@@ -236,7 +234,8 @@ static int detect(void) {
         return 1;
     }
     /* KMSDRM presents one window; the others route windows by title or by output. */
-    /* The SDL3 shim names itself "sdl2" and the SDL2 driver it sits on in SDL3SHIM_SDL2_VIDEODRIVER. */
+    /* The SDL3 shim names itself "sdl2" and the SDL2 driver it sits on in
+       SDL3SHIM_SDL2_VIDEODRIVER. */
     if (driver && !strcmp(driver, "sdl2") && env_equals("SDL3SHIM_SDL2_VIDEODRIVER", "wayland", "x11"))
         driver = "wayland";
     if (!driver || (strcmp(driver, "wayland") && strcmp(driver, "x11")))
@@ -336,11 +335,10 @@ static int render_thread(void *unused) {
     return 0;
 }
 
-/* Output power. The compositor may power the second output on when the window appears (ROCKNIX's
-   sway does, by window title) and nothing powers it off again when the window goes. Before the
-   window opens, the outputs that are off are read from sway; when it closes, a small detached
-   process puts exactly those back, whether the game closes the screen, exits, is killed or
-   crashes: it waits on a pipe whose write end only this process holds. */
+/* A compositor may power the second output on when the window appears (ROCKNIX's sway does, by
+   window title), and nothing powers it off again. The outputs that are off are read from sway
+   before the window opens; a detached process switches them off again. It waits on a pipe whose
+   write end only this process holds, so it also acts when the game is killed or crashes. */
 static int watch_fd = -1;
 static char restore_socket[108], restore_command[1024];
 static int sway_socket(char *path, size_t size) {
@@ -395,8 +393,8 @@ static int read_all(int fd, void *out, size_t size) {
     }
     return 1;
 }
-/* Names of the outputs sway reports with "power": false. Each output is an object at depth 2 of the
-   array; strings are skipped so a quoted brace cannot confuse the depth. */
+/* Names of the outputs sway reports with "power": false. Each output is an object at depth 2 of
+   the array. */
 static int outputs_off(const char *json, size_t length, char names[][64], int max) {
     int depth = 0, count = 0, have_name = 0;
     char name[64] = "";
@@ -522,7 +520,7 @@ static void watchdog_start(void) {
     waitpid(pid, NULL, 0);
     watch_fd = pipes[1];
 }
-/* Called after the window is gone: the helper puts the outputs back and exits. */
+/* Call after the window is gone. */
 static void watchdog_release(void) {
     if (watch_fd < 0)
         return;
@@ -580,7 +578,7 @@ static int open_window(void) {
     for (i = 0; i < (int)(sizeof(attributes) / sizeof(attributes[0])); i++)
         if (get_attribute((SDL_GLattr)attributes[i], &saved[i]) != 0)
             saved[i] = 0;
-    /* The game's context decides the API; the screen needs no depth or multisampling. */
+    /* The game's context decides the API. */
     SDL_GL_SetAttribute(SDL_GL_DEPTH_SIZE, 0);
     SDL_GL_SetAttribute(SDL_GL_STENCIL_SIZE, 0);
     SDL_GL_SetAttribute(SDL_GL_MULTISAMPLEBUFFERS, 0);
@@ -636,8 +634,8 @@ failed:
     fail();
     return 0;
 }
-/* A window the compositor placed on the game's own output would cover the game: it stays out of
-   use until it is seen on another output, and is dropped when that does not happen. */
+/* A window the compositor placed on the game's own output would cover the game: it stays unused
+   until it is seen on another output, and is dropped when that does not happen. */
 static void poll_state(void) {
     if (screen.state == SCREEN_OPENING) {
         int mine = window_display(screen.window), game = window_display(screen.game_window);
@@ -687,7 +685,6 @@ static void sink_submit(const spo_mesh *mesh) {
     if (mesh->count)
         screen.last_content = now;
     else if (!screen.port_owned && now - screen.last_content > SCREEN_IDLE_MS) {
-        /* Nothing to show for a while: give the output back. It opens again when something is. */
         debug("nothing shown for %u ms, closing", now - screen.last_content);
         teardown();
         return;
@@ -724,7 +721,6 @@ static void sink_close(void) {
 }
 static const spo_sink sink = {sink_available, sink_routed, sink_submit, sink_close};
 static void attach(void) {
-    /* A new spo_init starts from a clean screen. */
     teardown();
     memset(&screen, 0, sizeof(screen));
     spo_sink_set(&sink);
@@ -794,7 +790,7 @@ static void touch(uint32_t finger, uint32_t phase, float x, float y) {
     menu = spo_menu_is_open();
     SDL_UnlockMutex(screen.lock);
     if (menu) {
-        /* One finger drives the menu; the layout is in the screen's own pixels. */
+        /* One finger drives the menu. */
         if (finger == 0)
             (void)spo_ui_pointer(phase, (int32_t)(x * (float)screen.width),
                                  (int32_t)(y * (float)screen.height));
@@ -821,8 +817,8 @@ static void debug_event(const SDL_Event *event) {
               screen.window_id, (long long)TOUCH_ID(f), (double)f->x, (double)f->y);
     }
 }
-/* Events of the screen's own window. Returns 1 when the event was one of its own, and sets
- *consumed when the overlay keeps it from the game. */
+/* Returns 1 for an event of the screen's own window, and sets *consumed when the overlay keeps
+   it from the game. */
 static int screen_event(const SDL_Event *event, int32_t *consumed) {
     Uint32 id = 0;
     int resized = 0, is_window;

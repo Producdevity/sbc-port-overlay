@@ -196,7 +196,6 @@ static void menu_navigation(void) {
     for (int i = 0; i < 60; i++)
         tap(SPO_UP);
     assert(spo->cursor == 1 && spo->scroll == 0);
-    /* The port group carries its counters under the port name. */
     spo->cursor = 0;
     for (int i = 0; i < spo_menu_rows(); i++) {
         spo_menu_describe(i, &row);
@@ -205,7 +204,6 @@ static void menu_navigation(void) {
     }
     spo_menu_describe(moves + 1, &row);
     assert(!strcmp(row.label, "OBJECTS"));
-    /* A toggle changes the items at once and the preset reads Custom. */
     spo_menu_home();
     assert(spo_preset_set(2) == SPO_OK && !spo->overlay.custom);
     tap(SPO_SOUTH);
@@ -228,7 +226,6 @@ static void menu_navigation(void) {
     tap(SPO_DOWN);
     tap(SPO_RIGHT);
     assert(spo->overlay.anchor == 1);
-    /* Closing the menu saves what changed. */
     assert(spo_config_dirty());
     tap(SPO_EAST);
     assert(!spo_menu_is_open() && !spo_config_dirty());
@@ -565,11 +562,9 @@ static void face_buttons(void) {
     close(fd);
     spo_shutdown();
     assert(spo_init(&c) == SPO_OK);
-    /* Default: nothing changes, for every button number. */
     assert(!spo_face_buttons_swapped());
     for (b = 0; b < 40; b++)
         assert(spo_face_button(b) == b);
-    /* The row is the last one on the Overlay tab and takes effect at once. */
     assert(spo_menu_rows() == 7);
     spo_set_open(1);
     spo->cursor = 6;
@@ -595,7 +590,6 @@ static void face_buttons(void) {
     assert(spo_face_buttons_swapped());
     spo_menu_button(SPO_EAST);
     assert(!spo_menu_is_open());
-    /* Saved in the port's settings file and read back at the next start. */
     assert(spo_config_save() == SPO_OK);
     spo_shutdown();
     assert(spo_init(&c) == SPO_OK);
@@ -774,7 +768,7 @@ static void relayout(void) {
 }
 static uint64_t clock_ns;
 static int worst;
-/* Feeds one measured rate every half second, as the overlay measures it. */
+/* One measured rate every half second. */
 static void feed(double fps, int half_seconds) {
     for (int i = 0; i < half_seconds; i++) {
         clock_ns += UINT64_C(500000000);
@@ -957,7 +951,7 @@ static void layouts(void) {
             assert(!strcmp(find_row("GPU")->cell[1], "360 MHz") && !find_row("GPU")->cell[0][0]);
             assert(!strcmp(find_row("PROC")->cell[0], "44 MB"));
             assert(!strcmp(find_row("RAM")->cell[0], "796 MB"));
-            /* MangoHud's order: GPU, CPU, RAM, PROC, BAT, then FPS, with the graph under it. */
+            /* MangoHud's order. */
             assert(find_row("GPU") < find_row("CPU") && find_row("CPU") < find_row("RAM") &&
                    find_row("RAM") < find_row("PROC") && find_row("PROC") < find_row("BAT") &&
                    find_row("BAT") < find_row("FPS") && find_row("FPS") < find_row("OVERLAY"));
@@ -987,7 +981,6 @@ static void layouts(void) {
         relayout();
         assert(spo->panel.w == width);
     }
-    /* Each size draws with its own font and falls back when it does not fit. */
     assert(spo_preset_set(4) == SPO_OK);
     sample_metrics();
     for (uint32_t size = 1; size <= 3; size++) {
@@ -1116,7 +1109,6 @@ static void touch_menu(void) {
     assert(spo_frame(1280, 720) == SPO_OK);
     h = &spo->hit;
     assert(h->valid && h->tabs >= 2 && h->rowh > 0 && spo->panel.x + spo->panel.w <= 640);
-    /* A tab. */
     tap_at(h->tab[1].x + 2, h->tab[1].y + 2);
     assert(spo->tab == h->tab_index[1] && spo->tab == 1);
     spo_frame(1280, 720);
@@ -1152,7 +1144,6 @@ static void touch_menu(void) {
         tap_at(h->rows_x + 20, h->rows_y + 3 * h->rowh + 2);
         assert(spo->overlay.background_opacity == before);
     }
-    /* Outside the panel closes the menu. */
     tap_at(1, 1);
     assert(!spo_menu_is_open());
     spo_shutdown();

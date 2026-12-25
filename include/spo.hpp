@@ -27,8 +27,8 @@ class session {
         return result_;
     }
 };
-// A menu tab whose options store straight into the port's atomics. Each starts at the value its
-// atomic holds, or at the saved one. The atomics must outlive the overlay.
+// A menu tab whose options store straight into the port's atomics, which must outlive the overlay.
+// Each starts at the value its atomic holds, or at the saved one.
 class page {
     spo_id id_ = 0;
     spo_result result_;

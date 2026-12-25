@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: MIT */
-/* The second screen as a second SDL window. Runs under Xvfb with Mesa; SPO_SECOND_SCREEN=force
-   stands in for the DRM panel check, which a container cannot satisfy. */
+/* Runs under Xvfb with Mesa; SPO_SECOND_SCREEN=force stands in for the DRM panel check, which a
+   container cannot satisfy. */
 #include "spo.h"
 #include <SDL.h>
 #include <SDL_syswm.h>
@@ -73,7 +73,7 @@ static Uint32 secondary_id(void) {
     }
     return 0;
 }
-/* The second window's pixels as the X server holds them: how many are not black. */
+/* How many of the second window's pixels, as the X server holds them, are not black. */
 static long lit_pixels(Uint32 id) {
     SDL_SysWMinfo wm;
     XImage *image;
@@ -103,7 +103,8 @@ static int finger(Uint32 type, Uint32 window, float x, float y) {
     return spo_handle_sdl_event(&event);
 }
 
-/* A stand-in for sway's IPC socket: DSI-2 is on, DSI-1 is off; RUN_COMMAND payloads are recorded. */
+/* A stand-in for sway's IPC socket: DSI-2 is on, DSI-1 is off; RUN_COMMAND payloads are
+   recorded. */
 static char sway_path[108];
 static int sway_listener;
 static char commands[8][128];
@@ -249,13 +250,11 @@ int main(int argc, char **argv) {
     assert(SDL_AtomicGet(&wrong_context) == 0);
     assert(SDL_AtomicGet(&shared_seen) == SDL_AtomicGet(&draws));
     assert(last_width == info.width && last_height == info.height);
-    /* The port asks for another draw. */
     {
         int before = SDL_AtomicGet(&draws);
         spo_screen_invalidate();
         wait_for(&draws, before + 1);
     }
-    /* The game's own context is current again on this thread. */
     assert(SDL_GL_GetCurrentContext() == game_context);
     /* The overlay goes to the second screen: the game draws nothing, and does not wait. */
     spo_preset_set(4);
@@ -300,7 +299,6 @@ int main(int argc, char **argv) {
         assert(SDL_AtomicGet(&touches) == before);
         assert(!spo_menu_is_open());
     }
-    /* Closing the screen takes the window with it. */
     spo_screen_close();
     assert(!secondary_id());
     assert(spo_screen_info_get(&info) == SPO_UNSUPPORTED);
@@ -329,7 +327,6 @@ int main(int argc, char **argv) {
     spo_shutdown();
     assert(!secondary_id());
     wait_commands(3);
-    /* A game that dies with the screen open. */
     {
         pid_t pid = fork();
         int status = 0;

@@ -88,7 +88,6 @@ int spo_parse_process(const char *text, uint64_t *ticks, uint64_t *rss) {
     *ticks = user + kernel;
     return 1;
 }
-/* System RAM in use in MB: MemTotal less MemAvailable. */
 static int meminfo_kb(const char *text, const char *name, uint64_t *out) {
     size_t length = strlen(name);
     const char *p = text, *end;
@@ -137,8 +136,8 @@ int spo_parse_number(const char *text, double *out) {
     *out = value;
     return 1;
 }
-/* Linux reports a discharge current as negative. The AXP717's positive reading is an uncalibrated
-   charge current, also while discharging. */
+/* Linux reports a discharge current as negative. The AXP717's positive reading is an
+   uncalibrated charge current, also while discharging. */
 int spo_battery_watts(double microvolts, double microamps, double *out) {
     double watts = microvolts * -microamps / 1e12;
     if (microvolts < 2e6 || microvolts > 2e7 || watts < 0.05 || watts > 50)
@@ -210,8 +209,7 @@ int spo_parse_gpu_load(const char *text, double *out) {
     return 1;
 }
 /* Without a devfreq load file, GPU load comes from the Mali job manager's GPU_ACTIVE counter and
- * the devfreq clock. The probe here fixes whether the item is available; the reader itself is only
- * open while the item is shown. */
+   the devfreq clock. The reader itself is only open while the item is shown. */
 static void hw_load_init(spo_sampler *sample) {
     uint32_t i;
     for (i = 0; i < sample->source_count; i++) {
@@ -232,8 +230,7 @@ static void hw_load_init(spo_sampler *sample) {
             return;
         }
 }
-/* Power is the battery's voltage times its current. Voltage and status are read before the current.
- */
+/* Voltage and status are read before the current. */
 static void power_init(spo_sampler *sample, const char *battery) {
     static const char *const suffixes[] = {"now", "avg"};
     char voltage[4096], current[4096];

@@ -337,9 +337,8 @@ spo_gl *spo_gl_create(spo_get_proc_fn get_proc, void *user, uint32_t font) {
     const char *version, *extensions;
     GLuint vertex = 0, fragment = 0;
     GLint ok = 0;
-    /* Graph bars are geometry sized from a uniform array, so a new frame time never writes a
-       texture or buffer an earlier frame may still be reading. Each vec4 holds two bars as
-       (height in pixels, 0xRRGGBB). */
+    /* Graph bars come from a uniform array, so a new frame time never writes a texture or buffer
+       an earlier frame may still read. Each vec4 holds two bars as (height in pixels, 0xRRGGBB). */
     static const char vs2[] =
         "attribute vec2 p;attribute vec2 uv;attribute vec4 color;uniform vec2 size;"
         "uniform vec2 graph;uniform vec4 bars[60];varying vec2 t;varying vec4 c;"
@@ -561,8 +560,8 @@ static void prepare(spo_gl *g, gl_state *state, uint32_t width, uint32_t height)
 static uint32_t pair(float a, float b) {
     return (uint32_t)a | ((uint32_t)b << 16);
 }
-/* Stages the mesh for the GPU and returns its quad count. ES3 keeps the graph as one quad that the
-   vertex shader widens into the bars; ES2 has no vertex IDs, so each bar is a quad here. */
+/* Returns the quad count. ES3 keeps the graph as one quad that the vertex shader widens into the
+   bars; ES2 has no vertex IDs, so each bar is a quad here. */
 static uint32_t stage_mesh(spo_gl *g, const spo_mesh *mesh) {
     uint32_t n = 0;
     g->graph_first = -1;

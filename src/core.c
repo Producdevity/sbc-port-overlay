@@ -9,7 +9,8 @@
 #include <time.h>
 
 spo_context *spo;
-/* Before SDL reads the mappings at SDL_Init. core.c is in every program that uses the library. */
+/* Runs before SDL reads the mappings at SDL_Init. core.c is in every program that uses the
+   library. */
 #ifdef __ELF__
 __attribute__((constructor(101)))
 #else
@@ -90,7 +91,7 @@ void spo_apply_preset(uint32_t p) {
     spo->indicator_mask = p == 4 ? 255 : 0;
     spo_metrics_request();
 }
-/* The preset field names the preset the toggles match; custom is set when none matches. */
+/* Custom is set when no preset matches the toggles. */
 void spo_overlay_sync(void) {
     static const uint32_t sensors = SPO_BIT(SPO_SYSTEM_CPU) |
                                     SPO_BIT(SPO_GPU_LOAD) | SPO_BIT(SPO_CPU_CLOCK) |

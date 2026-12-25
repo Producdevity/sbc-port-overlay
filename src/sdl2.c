@@ -8,7 +8,7 @@ static const spo_button buttons[] = {
     SPO_RIGHT, SPO_MISC, SPO_PADDLE1, SPO_PADDLE2, SPO_PADDLE3, SPO_PADDLE4, SPO_TOUCHPAD};
 static const spo_axis axes[] = {SPO_LX, SPO_LY, SPO_RX, SPO_RY, SPO_LT, SPO_RT};
 /* Set while the overlay reads button state itself, so a preload shim's hooked
-   SDL_GameControllerGetButton reports the raw buttons the menu works with. */
+   SDL_GameControllerGetButton reports the raw buttons. */
 _Thread_local int spo_raw_buttons;
 static void sync_controller(SDL_JoystickID id) {
     SDL_GameController *controller = SDL_GameControllerFromInstanceID(id);
@@ -62,8 +62,8 @@ int32_t spo_handle_sdl_event(const union SDL_Event *event) {
         return 0;
     case SDL_CONTROLLERDEVICEADDED: {
         SDL_JoystickID id = SDL_JoystickGetDeviceInstanceID(event->cdevice.which);
-        /* The application opens the controller after this event; until then it has no state
-           to read, and a new device has nothing held. */
+        /* The application opens the controller after this event; until then it has no state to
+           read. */
         if (id >= 0 && SDL_GameControllerFromInstanceID(id))
             sync_controller(id);
         else if (id >= 0)

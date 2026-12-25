@@ -105,8 +105,7 @@ spo_rect spo_anchor(uint32_t width, uint32_t height, int w, int h, int anchor) {
 static int tone_load(double percent) {
     return percent >= 90 ? SPO_TONE_BAD : percent >= 60 ? SPO_TONE_WARN : SPO_TONE_VALUE;
 }
-/* Red below the low threshold, yellow up to the high one, green from there. Rates within 2% of a
- * threshold count as reaching it, so a 59.94 Hz game is green at 60. */
+/* Rates within 2% of a threshold count as reaching it, so a 59.94 Hz game is green at 60. */
 static int tone_fps(double fps) {
     if (fps <= 0)
         return SPO_TONE_VALUE;
@@ -516,7 +515,7 @@ static int hints_width(const menu_plan *m, const hint *h, int count, int words) 
     }
     return width;
 }
-/* Words follow the glyphs when they fit; otherwise the glyphs stand alone. */
+/* Words follow the glyphs when they fit. */
 static int menu_footer(const menu_plan *m, int x, int y) {
     int kind = spo_menu_row_kind(spo->cursor), count = 0, i, at, words;
     hint hints[4];
@@ -605,7 +604,6 @@ static spo_result menu(uint32_t width, uint32_t height) {
 }
 #define SPO_SIGNATURE_NS UINT64_C(5000000000)
 #define SPO_SIGNATURE_FADE_NS UINT64_C(1000000000)
-/* "Port by <author>" for the first seconds after the first frame. */
 int spo_signature_active(uint64_t now) {
     if (!spo->author[0])
         return 0;
