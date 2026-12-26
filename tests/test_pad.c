@@ -15,6 +15,11 @@
     GO_GUID ",GO-Super Gamepad,a:b0,b:b1,x:b3,y:b2,back:b12,guide:b15,start:b13,leftstick:b14,"    \
             "dpup:b8,dpdown:b9,dpleft:b10,dpright:b11,leftshoulder:b4,rightshoulder:b5,"           \
             "lefttrigger:b6,righttrigger:b7,leftx:a0,lefty:a1,rightx:a2,righty:a3,platform:Linux,"
+#define AMBERELEC_FIXED                                                                            \
+    GO_GUID ",GO-Super Gamepad,a:b0,b:b1,x:b3,y:b2,back:b12,guide:b16,start:b13,leftstick:b14,"    \
+            "dpup:b8,dpdown:b9,dpleft:b10,dpright:b11,leftshoulder:b4,rightshoulder:b5,"           \
+            "lefttrigger:b6,righttrigger:b7,leftx:a0,lefty:a1,rightx:a2,righty:a3,platform:Linux,"
+#define R3 "rightstick:b15,"
 #define PORTMASTER_TAIL                                                                            \
     "back:b12,dpdown:b9,dpleft:b10,dpright:b11,dpup:b8,guide:b16,leftshoulder:b4,leftstick:b14,"   \
     "lefttrigger:b6,leftx:a0,lefty:a1,rightshoulder:b5,rightstick:b15,righttrigger:b7,rightx:a2,"  \
@@ -69,17 +74,17 @@ static void check_es(const char *in, const char *user, const char *system, const
 }
 
 static void go_super(void) {
-    check(AMBERELEC_LABEL, NULL, NULL, AMBERELEC_POSITIONAL, 1);
+    check(AMBERELEC_LABEL, NULL, NULL, AMBERELEC_FIXED R3, 1);
     assert(!strcmp(reported, AMBERELEC_LABEL));
     check(PORTMASTER_LABEL, NULL, NULL, PORTMASTER_POSITIONAL, 1);
     check(AMBERELEC_LABEL "\n" PORTMASTER_LABEL "\n", NULL, NULL,
-          AMBERELEC_POSITIONAL "\n" PORTMASTER_POSITIONAL "\n", 2);
+          AMBERELEC_FIXED R3 "\n" PORTMASTER_POSITIONAL "\n", 2);
     check(AMBERELEC_LABEL "\r\n" PORTMASTER_LABEL "\r\n", NULL, NULL,
-          AMBERELEC_POSITIONAL "\r\n" PORTMASTER_POSITIONAL "\r\n", 2);
+          AMBERELEC_FIXED R3 "\r\n" PORTMASTER_POSITIONAL "\r\n", 2);
     /* The GUID matches whatever its case, and the muOS files do not apply to it. */
     check("190000004B4800000011000000010000,GO,a:b1,b:b0,x:b2,y:b3,", NULL, NULL,
           "190000004B4800000011000000010000,GO,a:b0,b:b1,x:b3,y:b2,", 1);
-    check(AMBERELEC_POSITIONAL, NULL, NULL, AMBERELEC_POSITIONAL, 0);
+    check(PORTMASTER_POSITIONAL, NULL, NULL, PORTMASTER_POSITIONAL, 0);
     check(GO_GUID ",GO,a:b1,b:b0,x:b3,y:b2,", NULL, NULL, GO_GUID ",GO,a:b1,b:b0,x:b3,y:b2,", 0);
     check(GO_GUID ",GO,a:b1,b:b0,x:b2,", NULL, NULL, GO_GUID ",GO,a:b1,b:b0,x:b2,", 0);
     check(GO_GUID ",GO,a:b1,b:b0,x:b2,y:b3,a:b1", NULL, NULL,
@@ -105,6 +110,25 @@ static void right_stick(void) {
           GO_GUID ",GO" LEFT ",lefttrigger:a2~,", 0);
     check(GO_GUID ",GO,leftx:a0,", NULL, NULL, GO_GUID ",GO,leftx:a0,", 0);
     check(OTHER_GUID ",Pad" LEFT, NULL, NULL, OTHER_GUID ",Pad" LEFT, 0);
+}
+static void fn_button(void) {
+    static const char *const kept[] = {
+        GO_GUID ",GO,guide:b15,rightstick:b14,",
+        GO_GUID ",GO,guide:b15,misc1:b16,",
+        GO_GUID ",GO,guide:b15,back:b15,",
+        GO_GUID ",GO,guide:b16,",
+        GO_GUID ",GO,back:b15,",
+        OTHER_GUID ",Pad,guide:b15,",
+        "190000004b4800000111000000010000,retrogame_joypad,guide:b15,",
+    };
+    size_t i;
+    check(AMBERELEC_POSITIONAL, NULL, NULL, AMBERELEC_FIXED R3, 1);
+    check(AMBERELEC_FIXED R3, NULL, NULL, AMBERELEC_FIXED R3, 0);
+    check(GO_GUID ",GO,guide:b15", NULL, NULL, GO_GUID ",GO,guide:b16," R3, 1);
+    check(GO_GUID ",GO" LEFT ",guide:b15\r\n", NULL, NULL,
+          GO_GUID ",GO" LEFT ",guide:b16,rightx:a2,righty:a3," R3 "\r\n", 1);
+    for (i = 0; i < sizeof(kept) / sizeof(kept[0]); i++)
+        check(kept[i], NULL, NULL, kept[i], 0);
 }
 static void muos(void) {
     check(MUOS_RETRO, retro_db, modern_db, MUOS_MODERN, 1);
@@ -185,7 +209,7 @@ static void unrelated(void) {
     check(xbox, retro_db, modern_db, xbox, 0);
     check(xbox, NULL, NULL, xbox, 0);
     check(OTHER "\n" AMBERELEC_LABEL "\n" MUOS_RETRO, retro_db, modern_db,
-          OTHER "\n" AMBERELEC_POSITIONAL "\n" MUOS_MODERN, 2);
+          OTHER "\n" AMBERELEC_FIXED R3 "\n" MUOS_MODERN, 2);
 }
 static void rg_ds(void) {
     check("190000004b4800000111000000010000,retrogame_joypad,a:b1,b:b0,x:b2,y:b3,", NULL, NULL,
@@ -220,6 +244,7 @@ int main(void) {
     go_super();
     rg_ds();
     right_stick();
+    fn_button();
     muos();
     es_input();
     unrelated();

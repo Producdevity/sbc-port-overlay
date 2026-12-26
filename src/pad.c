@@ -18,12 +18,12 @@ typedef struct {
 /* Pads whose physical layout is verified, with the label-based bindings of a, b, x and y. */
 #define RIGHT_STICK "rightx:a2,righty:a3,"
 static const struct {
-    const char *guid, *face[FACES];
+    const char *guid, *face[FACES], *r3, *fn;
 } known_pads[] = {
     /* R36S, odroidgo3-joypad: A east b1, B south b0, X north b2, Y west b3. */
-    {"190000004b4800000011000000010000", {"b1", "b0", "b2", "b3"}},
+    {"190000004b4800000011000000010000", {"b1", "b0", "b2", "b3"}, "b15", "b16"},
     /* RG DS: the same buttons. */
-    {"190000004b4800000111000000010000", {"b1", "b0", "b2", "b3"}},
+    {"190000004b4800000111000000010000", {"b1", "b0", "b2", "b3"}, NULL, NULL},
 };
 
 static size_t line_end(const char *s) {
@@ -195,6 +195,28 @@ static int lacks_right_stick(const char *line, size_t n) {
     }
     return left == 3;
 }
+/* AmberELEC binds guide to R3 and leaves FN out. */
+static int guide_on_r3(const char *line, size_t n) {
+    int pad = known_pad(line, n), found = 0;
+    size_t i;
+    span f;
+    if (pad < 0 || !known_pads[pad].r3)
+        return 0;
+    for (i = 2; (f = field(line, n, i)).at; i++) {
+        const char *colon = memchr(f.at, ':', f.len);
+        span key = {f.at, colon ? (size_t)(colon - f.at) : f.len}, value = {NULL, 0};
+        if (colon)
+            value = (span){colon + 1, f.len - key.len - 1};
+        if (same(key, "rightstick") || same(value, known_pads[pad].fn))
+            return 0;
+        if (same(value, known_pads[pad].r3)) {
+            if (!same(key, "guide"))
+                return 0;
+            found = 1;
+        }
+    }
+    return found;
+}
 static int label_based(const char *line, size_t n, const span face[FACES],
                        const spo_pad_refs *refs) {
     span guid = field(line, n, 0), r[FACES], m[FACES];
@@ -218,10 +240,11 @@ size_t spo_pad_correct(const char *config, const spo_pad_refs *refs, char *out,
     size_t count = 0;
     while (*config) {
         size_t n = line_end(config), rest, i;
-        int swap, stick = lacks_right_stick(config, n);
+        int swap, stick = lacks_right_stick(config, n), guide = guide_on_r3(config, n);
+        int pad = known_pad(config, n);
         span face[FACES], f;
         swap = faces(config, n, face) && label_based(config, n, face, refs);
-        if (swap) {
+        if (swap || guide) {
             char *o = out;
             span first = field(config, n, 2);
             memcpy(o, config, (size_t)(first.at - config));
@@ -230,7 +253,9 @@ size_t spo_pad_correct(const char *config, const spo_pad_refs *refs, char *out,
                 int k = face_key(f);
                 if (i > 2)
                     *o++ = ',';
-                if (k < 0) {
+                if (guide && f.len > 6 && !memcmp(f.at, "guide:", 6))
+                    o += sprintf(o, "guide:%s", known_pads[pad].fn);
+                else if (!swap || k < 0) {
                     memcpy(o, f.at, f.len);
                     o += f.len;
                 } else {
@@ -249,7 +274,12 @@ size_t spo_pad_correct(const char *config, const spo_pad_refs *refs, char *out,
             memcpy(out, RIGHT_STICK, sizeof(RIGHT_STICK) - 1);
             out += sizeof(RIGHT_STICK) - 1;
         }
-        if (swap || stick) {
+        if (guide) {
+            if (out[-1] != ',')
+                *out++ = ',';
+            out += sprintf(out, "rightstick:%s,", known_pads[pad].r3);
+        }
+        if (swap || stick || guide) {
             if (changed)
                 changed(config, user);
             count++;

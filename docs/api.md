@@ -106,6 +106,10 @@ binds the left stick and not the right one, the library adds
 `rightx:a2,righty:a3`. Adding it later with `SDL_GameControllerAddMapping` has no
 effect, because SDL ranks the environment variable higher.
 
+AmberELEC binds `guide` to R3 (b15) on the R36S and leaves FN (b16) unbound. The
+library binds `guide` to FN and adds `rightstick:b15`, unless the line already
+binds R3 or FN to something else.
+
 Each changed pad is named once on stderr. Mappings from
 `SDL_GAMECONTROLLERCONFIG_FILE` or `SDL_GameControllerAddMapping` are not
 changed.

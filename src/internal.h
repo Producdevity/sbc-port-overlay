@@ -252,8 +252,8 @@ typedef struct {
     const char *es_input[2];
 } spo_pad_refs;
 /* out holds 2 * strlen(config) + 1 bytes. Lines that bind face buttons by label become
-   positional (SDL's a at the bottom), and a known pad gets the right stick its line leaves out.
-   changed sees each line that differs; returns their count. */
+   positional (SDL's a at the bottom), and a known pad gets the right stick, R3 and FN its line
+   leaves out. changed sees each line that differs; returns their count. */
 size_t spo_pad_correct(const char *config, const spo_pad_refs *refs, char *out,
                        void (*changed)(const char *line, void *user), void *user);
 void spo_pad_correct_env(void);
