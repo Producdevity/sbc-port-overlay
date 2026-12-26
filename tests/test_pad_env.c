@@ -1,6 +1,5 @@
 /* SPDX-License-Identifier: MIT */
-/* Run with SDL_GAMECONTROLLERCONFIG set to a label-based GO-Super Gamepad line, which the
-   library makes positional before main starts. */
+/* Run with SDL_GAMECONTROLLERCONFIG set to a label-based GO-Super Gamepad line. */
 #include "spo.h"
 #include <stdio.h>
 #include <stdlib.h>

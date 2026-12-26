@@ -73,7 +73,6 @@ static Uint32 secondary_id(void) {
     }
     return 0;
 }
-/* How many of the second window's pixels, as the X server holds them, are not black. */
 static long lit_pixels(Uint32 id) {
     SDL_SysWMinfo wm;
     XImage *image;
@@ -103,8 +102,7 @@ static int finger(Uint32 type, Uint32 window, float x, float y) {
     return spo_handle_sdl_event(&event);
 }
 
-/* A stand-in for sway's IPC socket: DSI-2 is on, DSI-1 is off; RUN_COMMAND payloads are
-   recorded. */
+/* A stand-in for sway's IPC socket: DSI-2 is on, DSI-1 is off. */
 static char sway_path[108];
 static int sway_listener;
 static char commands[8][128];
@@ -235,7 +233,6 @@ int main(int argc, char **argv) {
         SDL_Delay(300);
         _exit(0);
     }
-    /* A single-screen device, and a screen switched off, keep the overlay over the game. */
     unsupported(NULL);
     unsupported("off");
     start_fake_sway();
@@ -256,7 +253,6 @@ int main(int argc, char **argv) {
         wait_for(&draws, before + 1);
     }
     assert(SDL_GL_GetCurrentContext() == game_context);
-    /* The overlay goes to the second screen: the game draws nothing, and does not wait. */
     spo_preset_set(4);
     for (int i = 0; i < 30; i++) {
         assert(spo_frame(640, 480) == SPO_OK);
@@ -266,7 +262,7 @@ int main(int argc, char **argv) {
     assert(spo_get_stats(&stats) == SPO_OK && stats.draw_calls == 0 && stats.vertices > 0);
     assert(SDL_AtomicGet(&errors) == 0);
     SDL_Delay(400);
-    assert(lit_pixels(id) > 200); /* the FPS panel is on the second window */
+    assert(lit_pixels(id) > 200);
     spo_preset_set(0);
     for (int i = 0; i < 5; i++)
         assert(spo_frame(640, 480) == SPO_OK);
@@ -275,7 +271,6 @@ int main(int argc, char **argv) {
     spo_preset_set(4);
     for (int i = 0; i < 5; i++)
         assert(spo_frame(640, 480) == SPO_OK);
-    /* Touch reaches the port in normalized coordinates, and only from the second window. */
     assert(finger(SDL_FINGERDOWN, id, 0.5f, 0.25f) == 0);
     wait_for(&touches, 1);
     assert(SDL_AtomicGet(&last_phase) == SPO_TOUCH_DOWN && last_x == 0.5f && last_y == 0.25f);
@@ -287,7 +282,6 @@ int main(int argc, char **argv) {
         finger(SDL_FINGERDOWN, SDL_GetWindowID(game), 0.1f, 0.1f);
         assert(SDL_AtomicGet(&touches) == before);
     }
-    /* With the menu open the second screen's touches drive the menu, not the port. */
     tap_guide();
     assert(spo_menu_is_open());
     for (int i = 0; i < 10; i++)
@@ -302,11 +296,9 @@ int main(int argc, char **argv) {
     spo_screen_close();
     assert(!secondary_id());
     assert(spo_screen_info_get(&info) == SPO_UNSUPPORTED);
-    /* The output that was off when the screen opened is switched off again, and only that one. */
     wait_commands(1);
     assert(!strcmp(commands[0], "output DSI-1 power off"));
     spo_shutdown();
-    /* The overlay alone: the window opens when something is shown and goes when nothing is. */
     assert(spo_init(&c) == SPO_OK);
     spo_preset_set(4);
     for (int i = 0; i < 5; i++)

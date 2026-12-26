@@ -92,7 +92,6 @@ const char *spo_menu_tab_label(int tab) {
 static int screen_row(void) {
     return spo->sink && spo->sink->available();
 }
-/* The Overlay tab ends with the Screen row, when there is one, and the Face buttons row. */
 static int face_row(void) {
     return screen_row() ? 7 : 6;
 }
@@ -383,8 +382,7 @@ static void tap(int x, int y) {
     else
         spo->cursor = row;
 }
-/* phase: 0 down, 1 move, 2 up; x and y are pixels of the surface the menu was laid out for. A
-   tap acts on the row, tab or panel edge under it; a vertical drag over the rows scrolls them. */
+/* phase: 0 down, 1 move, 2 up. x and y are pixels of the surface the menu was laid out for. */
 int32_t spo_ui_pointer(uint32_t phase, int32_t x, int32_t y) {
     const spo_hit *h;
     if (!spo || !spo->open || !spo->hit.valid)

@@ -129,7 +129,6 @@ int main(void) {
     printf("%s\n", glGetString(GL_VERSION));
     glClearColor(128 / 255.0f, 128 / 255.0f, 128 / 255.0f, 1);
     glClear(GL_COLOR_BUFFER_BIT);
-    /* Game state the overlay must leave as it found it. */
     glGenTextures(2, tex);
     glActiveTexture(GL_TEXTURE1);
     glBindTexture(GL_TEXTURE_2D, tex[1]);

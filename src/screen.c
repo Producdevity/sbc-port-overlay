@@ -1,7 +1,6 @@
 /* SPDX-License-Identifier: MIT */
-/* The second screen of a two-panel handheld, as a second SDL window. Included by sdl2.c and
-   sdl3.c. The window has its own thread and a GL context shared with the game's: the game thread
-   copies a mesh and never swaps or waits for it. */
+/* Included by sdl2.c and sdl3.c. The window has its own thread and a GL context shared with the
+   game's: the game thread copies a mesh and never swaps or waits for it. */
 #include "internal.h"
 #include <dirent.h>
 #include <stdarg.h>
@@ -79,7 +78,6 @@ static SDL_Window *create_window(const char *title, int other, const SDL_Rect *b
     }
     return window;
 }
-/* Sets *id to the window of a window event and *resized for a size change. */
 static int window_event(const SDL_Event *e, Uint32 *id, int *resized) {
     if (e->type < SDL_EVENT_WINDOW_FIRST || e->type > SDL_EVENT_WINDOW_LAST)
         return 0;
@@ -165,7 +163,6 @@ static SDL_Window *create_window(const char *title, int other, const SDL_Rect *b
     int x = SDL_WINDOWPOS_UNDEFINED, y = x;
     (void)bounds;
     if (other >= 0) {
-        /* The compositor already shows a second output: ask for it by index. */
         flags |= SDL_WINDOW_FULLSCREEN_DESKTOP;
         x = SDL_WINDOWPOS_UNDEFINED_DISPLAY(other);
         y = x;
@@ -335,10 +332,9 @@ static int render_thread(void *unused) {
     return 0;
 }
 
-/* A compositor may power the second output on when the window appears (ROCKNIX's sway does, by
-   window title), and nothing powers it off again. The outputs that are off are read from sway
-   before the window opens; a detached process switches them off again. It waits on a pipe whose
-   write end only this process holds, so it also acts when the game is killed or crashes. */
+/* ROCKNIX's sway powers the second output on when the window appears, and nothing powers it off
+   again. A detached process does; it waits on a pipe whose write end only this process holds, so
+   it also acts when the game is killed or crashes. */
 static int watch_fd = -1;
 static char restore_socket[108], restore_command[1024];
 static int sway_socket(char *path, size_t size) {
@@ -393,8 +389,7 @@ static int read_all(int fd, void *out, size_t size) {
     }
     return 1;
 }
-/* Names of the outputs sway reports with "power": false. Each output is an object at depth 2 of
-   the array. */
+/* Each output is an object at depth 2 of sway's array. */
 static int outputs_off(const char *json, size_t length, char names[][64], int max) {
     int depth = 0, count = 0, have_name = 0;
     char name[64] = "";
@@ -578,7 +573,6 @@ static int open_window(void) {
     for (i = 0; i < (int)(sizeof(attributes) / sizeof(attributes[0])); i++)
         if (get_attribute((SDL_GLattr)attributes[i], &saved[i]) != 0)
             saved[i] = 0;
-    /* The game's context decides the API. */
     SDL_GL_SetAttribute(SDL_GL_DEPTH_SIZE, 0);
     SDL_GL_SetAttribute(SDL_GL_STENCIL_SIZE, 0);
     SDL_GL_SetAttribute(SDL_GL_MULTISAMPLEBUFFERS, 0);
@@ -634,8 +628,7 @@ failed:
     fail();
     return 0;
 }
-/* A window the compositor placed on the game's own output would cover the game: it stays unused
-   until it is seen on another output, and is dropped when that does not happen. */
+/* A window the compositor placed on the game's own output would cover the game. */
 static void poll_state(void) {
     if (screen.state == SCREEN_OPENING) {
         int mine = window_display(screen.window), game = window_display(screen.game_window);
@@ -790,7 +783,6 @@ static void touch(uint32_t finger, uint32_t phase, float x, float y) {
     menu = spo_menu_is_open();
     SDL_UnlockMutex(screen.lock);
     if (menu) {
-        /* One finger drives the menu. */
         if (finger == 0)
             (void)spo_ui_pointer(phase, (int32_t)(x * (float)screen.width),
                                  (int32_t)(y * (float)screen.height));
@@ -817,8 +809,6 @@ static void debug_event(const SDL_Event *event) {
               screen.window_id, (long long)TOUCH_ID(f), (double)f->x, (double)f->y);
     }
 }
-/* Returns 1 for an event of the screen's own window, and sets *consumed when the overlay keeps
-   it from the game. */
 static int screen_event(const SDL_Event *event, int32_t *consumed) {
     Uint32 id = 0;
     int resized = 0, is_window;

@@ -109,7 +109,7 @@ typedef struct spo_config {
     spo_pause_fn on_pause;
     void *pause_user;
     uint32_t flags;
-    /* Optional. Shown for a few seconds at start and on the About tab as "Port by <author>". */
+    /* Shown for a few seconds at start and on the About tab as "Port by <author>". */
     const char *port_author;
 } spo_config;
 typedef struct spo_page_desc {
@@ -168,12 +168,11 @@ SPO_API void spo_input_reset(uint32_t);
 SPO_API spo_result spo_input_sync(uint32_t, uint32_t, const int32_t[SPO_AXIS_COUNT]);
 SPO_API int32_t spo_menu_is_open(void);
 SPO_API int32_t spo_input_captured(void);
-/* The "Face buttons" option of the Overlay tab. The library makes the label-based SDL mappings
-   it recognises positional (A at the bottom) at startup; Swapped then exchanges A with B and X
-   with Y for this process, except in the overlay's own menu. */
+/* The "Face buttons" option. The library makes the label-based SDL mappings it recognises
+   positional (A at the bottom) at startup; Swapped then exchanges A with B and X with Y, except
+   in the overlay's own menu. */
 SPO_API int32_t spo_face_buttons_swapped(void);
-/* With the option on, exchanges SDL controller buttons 0 (A) and 1 (B), and 2 (X) and 3 (Y); any
-   other number comes back unchanged. SDL2 and SDL3 number them alike. Any thread. */
+/* Exchanges SDL controller buttons 0 and 1, and 2 and 3, when the option is on. Any thread. */
 SPO_API uint32_t spo_face_button(uint32_t);
 SPO_API spo_result spo_frame(uint32_t, uint32_t);
 SPO_API void spo_reset_timing(void);
@@ -192,21 +191,18 @@ SPO_API spo_result spo_target_fps_set(uint32_t);
 SPO_API spo_result spo_notice(const char *);
 union SDL_Event;
 SPO_API int32_t spo_handle_sdl_event(const union SDL_Event *);
-/* Applies "Face buttons" to an SDL2 controller button event in place. Call it after
-   spo_handle_sdl_event, on events that call did not consume. */
+/* Changes the event in place. Call it after spo_handle_sdl_event, on events that call did not
+   consume. */
 SPO_API void spo_map_sdl_event(union SDL_Event *);
 /* SDL3 hosts: src/sdl3.c has the second screen only. Pass it every event; nonzero means the
    overlay keeps the event from the game. Controller events go to spo_handle_input,
    spo_handle_axis and spo_input_sync. */
 SPO_API int32_t spo_handle_sdl3_screen_event(const union SDL_Event *);
-/* SDL3 counterpart of spo_map_sdl_event. */
 SPO_API void spo_map_sdl3_event(union SDL_Event *);
-/* Second screen, provided by the SDL adapter (src/sdl2.c). On a device with two display panels
-   the overlay opens it and draws there; these calls let a port draw its own content on it. */
 enum { SPO_TOUCH_DOWN, SPO_TOUCH_MOVE, SPO_TOUCH_UP };
 enum { SPO_SCREEN_TOUCH = 1, SPO_SCREEN_NO_OVERLAY = 2 };
 typedef struct spo_screen_info {
-    uint32_t struct_size, width, height, flags; /* flags: SPO_SCREEN_TOUCH once a touch arrived */
+    uint32_t struct_size, width, height, flags; /* SPO_SCREEN_TOUCH once a touch arrived */
 } spo_screen_info;
 /* Runs on the screen's own thread with its GL context current; that context shares objects with
    the game's. The target is cleared first; the overlay draws afterwards. Flush the game's
@@ -219,14 +215,14 @@ typedef struct spo_screen_desc {
     spo_screen_draw_fn draw;
     spo_screen_touch_fn touch;
     void *user;
-    uint32_t max_hz; /* draw rate cap, 0 for 30 */
+    uint32_t max_hz; /* 0 for 30 */
 } spo_screen_desc;
 /* Call after spo_init, on the thread where the game's GL context is current. SPO_UNSUPPORTED: no
    second screen, SPO_SECOND_SCREEN=off, or it could not be opened. */
 SPO_API spo_result spo_screen_open(const spo_screen_desc *);
 SPO_API void spo_screen_close(void);
 SPO_API spo_result spo_screen_info_get(spo_screen_info *);
-SPO_API void spo_screen_invalidate(void); /* any thread: draw again soon */
+SPO_API void spo_screen_invalidate(void); /* any thread */
 #ifdef __cplusplus
 }
 #endif

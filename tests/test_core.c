@@ -177,7 +177,6 @@ static void menu_navigation(void) {
     assert(spo_menu_tabs() == 4);
     tap(SPO_GUIDE);
     assert(spo_menu_is_open() && spo->tab == 0 && spo->cursor == 0);
-    /* L1 and R1 wrap around the tabs from any row. */
     tap(SPO_L1);
     assert(spo->tab == 3);
     tap(SPO_R1);
@@ -187,7 +186,6 @@ static void menu_navigation(void) {
     spo_menu_describe(0, &row);
     assert(row.kind == SPO_ROW_HEADING && !strcmp(row.label, "Frames"));
     assert(spo->cursor == 1);
-    /* Headings are skipped and the cursor stops at the ends of the list. */
     for (int i = 0; i < 60; i++, moves++)
         tap(SPO_DOWN);
     spo_menu_describe(spo->cursor, &row);
@@ -212,7 +210,6 @@ static void menu_navigation(void) {
     assert((spo->overlay.items & SPO_BIT(SPO_FPS)) && !spo->overlay.custom);
     tap(SPO_LEFT);
     assert(!(spo->overlay.items & SPO_BIT(SPO_FPS)));
-    /* Values that the kernel does not expose are greyed and skipped. */
     spo->available_items = 0;
     for (int i = 0; i < spo_menu_rows(); i++) {
         spo_menu_describe(i, &row);
@@ -255,7 +252,6 @@ static void glyph_atlas(void) {
             int ink = 0;
             assert(g->w > 0 && g->w <= 96 && g->h > 0 && g->h <= 28 && g->yoff >= 0);
             assert(g->x >= 0 && g->x + g->w <= SPO_ATLAS && g->y >= 0 && g->y + g->h <= 253);
-            /* Clear of the glyph cells in use, the solid texel and the graph row. */
             for (int row = 0; row < rows; row++) {
                 int used = row == rows - 1 ? 95 - row * f->cols : f->cols;
                 assert(!overlaps(g, 0, row * f->ch, used * f->cw, f->ch));
@@ -267,7 +263,6 @@ static void glyph_atlas(void) {
                 ink += pixels[i * 4 + 3] > 0;
             assert(ink > 0 && ink < g->w * g->h);
         }
-        /* The active face button is filled, the others are rings. */
         {
             const spo_glyph *south = spo_glyph_get(size, SPO_GLYPH_SOUTH);
             const spo_glyph *east = spo_glyph_get(size, SPO_GLYPH_EAST);
@@ -583,7 +578,6 @@ static void face_buttons(void) {
         assert(spo_face_button(b) == b);
     for (b = 0; b < 8; b++)
         assert(spo_face_button(spo_face_button(b)) == b);
-    /* The menu keeps working on the buttons as the system reports them. */
     spo_menu_button(SPO_LEFT);
     assert(!spo_face_buttons_swapped());
     spo_menu_button(SPO_SOUTH);
@@ -605,7 +599,6 @@ static void face_buttons(void) {
         fclose(f);
         assert(strstr(buf, "face_buttons=1"));
     }
-    /* Not set in a fresh file; a bad value is reported and ignored. */
     fd = open(path, O_WRONLY | O_TRUNC);
     assert(fd >= 0 && write(fd, "[spo]\nface_buttons=2\n", 21) == 21);
     close(fd);
@@ -725,10 +718,8 @@ static void graph_ring(void) {
     uint32_t revision = spo->mesh.revision;
     uint8_t previous[120][4];
     memcpy(previous, spo->mesh.graph_data, sizeof(previous));
-    /* A frame near the target reaches about half of the graph height. */
     assert(previous[0][0] >= spo->mesh.graph_scale * 2 / 5 && previous[0][0] <= spo->mesh.graph_scale * 3 / 5);
     assert(spo->mesh.graph_count == 120);
-    /* The graph is one colour, and a long frame is only a taller bar. */
     push_frames(25000000, 1, 1);
     assert(spo->mesh.graph_epoch == epoch && spo->mesh.graph_version == version + 1);
     assert(spo->mesh.graph_head == 1 && spo->mesh.revision == revision);
@@ -768,7 +759,6 @@ static void relayout(void) {
 }
 static uint64_t clock_ns;
 static int worst;
-/* One measured rate every half second. */
 static void feed(double fps, int half_seconds) {
     for (int i = 0; i < half_seconds; i++) {
         clock_ns += UINT64_C(500000000);
@@ -783,12 +773,10 @@ static void colour_changes(void) {
     assert(spo->fps_low == 30 && spo->fps_high == 60);
     clock_ns = UINT64_C(1000000000);
     worst = 0;
-    /* Nothing is coloured until a colour has held for a second. */
     feed(59.94, 1);
     assert(spo->tone_shown == SPO_TONE_VALUE);
     feed(59.94, 4);
     assert(spo->tone_shown == SPO_TONE_GOOD);
-    /* Fixed thresholds: yellow from just under 60, red under 30; 2% short still counts. */
     feed(58.9, 4);
     assert(spo->tone_shown == SPO_TONE_GOOD);
     feed(55, 4);
@@ -801,7 +789,6 @@ static void colour_changes(void) {
     assert(spo->tone_shown == SPO_TONE_BAD);
     feed(120, 4);
     assert(spo->tone_shown == SPO_TONE_GOOD);
-    /* A one-window dip, as when the game changes rate, is never shown. */
     worst = 0;
     feed(59.94, 4);
     for (int round = 0; round < 3; round++) {
@@ -809,7 +796,6 @@ static void colour_changes(void) {
         feed(59.94, 3);
     }
     assert(worst == SPO_TONE_GOOD);
-    /* A port that names its target moves both thresholds; 0 restores them. */
     assert(spo_target_fps_set(5) == SPO_INVALID && spo_target_fps_set(2000) == SPO_INVALID);
     assert(spo_target_fps_set(120) == SPO_OK && spo->fps_low == 60 && spo->fps_high == 120);
     feed(59.94, 4);
@@ -883,7 +869,6 @@ static void graph_colour(void) {
     memcpy(before, spo->mesh.graph_data, sizeof(before));
     for (int i = 0; i < 120; i++)
         assert(!memcmp(before[i] + 1, green, 3));
-    /* The target moves the scale and the line, not the colour. */
     assert(spo_target_fps_set(30) == SPO_OK);
     spo->formatted_at = 0;
     assert(spo_layout(640, 480) == SPO_OK);
@@ -912,7 +897,6 @@ static void sample_metrics(void) {
     spo->sampling_stats.cpu_us_per_frame = 13;
 }
 static void layouts(void) {
-    /* Panel areas of the previous layout at the default size, for the same readings. */
     static const int before[] = {0, 2760, 4860, 23184, 51200};
     spo_id id;
     spo_counter_desc counter = {sizeof(counter), "objects", "DRAWS", "", 0};
@@ -951,7 +935,6 @@ static void layouts(void) {
             assert(!strcmp(find_row("GPU")->cell[1], "360 MHz") && !find_row("GPU")->cell[0][0]);
             assert(!strcmp(find_row("PROC")->cell[0], "44 MB"));
             assert(!strcmp(find_row("RAM")->cell[0], "796 MB"));
-            /* MangoHud's order. */
             assert(find_row("GPU") < find_row("CPU") && find_row("CPU") < find_row("RAM") &&
                    find_row("RAM") < find_row("PROC") && find_row("PROC") < find_row("BAT") &&
                    find_row("BAT") < find_row("FPS") && find_row("FPS") < find_row("OVERLAY"));
@@ -964,7 +947,6 @@ static void layouts(void) {
             assert(!strcmp(find_row("FPS")->cell[2], "-- low"));
         }
     }
-    /* Fixed-width fields keep the panel still while the digits change. */
     assert(spo_preset_set(2) == SPO_OK);
     sample_metrics();
     spo->fps = 9.9;
@@ -1047,14 +1029,12 @@ static void second_screen(void) {
     close(fd);
     spo_shutdown();
     assert(spo_init(&c) == SPO_OK);
-    /* No sink: one tab row fewer, nothing routed. */
     assert(spo_menu_rows() == 7);
     memset(&fake, 0, sizeof(fake));
     spo_sink_set(&fake_sink);
     assert(spo_menu_rows() == 7);
     fake.available = 1;
     assert(spo_menu_rows() == 8);
-    /* The HUD is laid out for the second screen and handed over, not drawn here. */
     fake.live = 1;
     fake.width = 640;
     fake.height = 480;
@@ -1064,14 +1044,12 @@ static void second_screen(void) {
     assert(spo->mesh_width == 640 && spo->mesh_height == 480);
     spo_preset_set(0);
     assert(spo_frame(1280, 720) == SPO_OK && fake.submits == 2 && fake.last_count == 0);
-    /* The window is not ready yet: the HUD stays on the game screen at the game's size. */
     fake.live = 0;
     spo_preset_set(1);
     assert(spo_frame(1280, 720) == SPO_OK);
     assert(!spo->routed && fake.nulls == 1 && spo->mesh_width == 1280);
     fake.live = 1;
     assert(spo_frame(1280, 720) == SPO_OK && spo->routed);
-    /* Menu: the setting is a row on the Overlay tab and switches the HUD back. */
     spo_set_open(1);
     spo->cursor = 6;
     spo_menu_describe(6, &row);
@@ -1112,7 +1090,6 @@ static void touch_menu(void) {
     tap_at(h->tab[1].x + 2, h->tab[1].y + 2);
     assert(spo->tab == h->tab_index[1] && spo->tab == 1);
     spo_frame(1280, 720);
-    /* Show tab: a toggle row acts on the first tap. */
     h = &spo->hit;
     spo_menu_describe(1, &row);
     assert(row.kind == SPO_ROW_TOGGLE);
@@ -1121,7 +1098,6 @@ static void touch_menu(void) {
         tap_at(h->rows_x + 20, h->rows_y + h->rowh + 2);
         assert(spo->cursor == 1 && spo->overlay.items != before);
     }
-    /* A drag scrolls instead of tapping. */
     {
         uint32_t before = spo->overlay.items;
         assert(spo_menu_rows() > SPO_MENU_ROWS && spo->scroll == 0);
@@ -1130,7 +1106,6 @@ static void touch_menu(void) {
         point(SPO_TOUCH_UP, h->rows_x + 20, h->rows_y + 3 * h->rowh);
         assert(spo->scroll == 3 && spo->overlay.items == before);
     }
-    /* Overlay tab: first tap selects a choice row, the next changes it by half. */
     spo->tab = 0;
     spo_menu_home();
     spo_frame(1280, 720);

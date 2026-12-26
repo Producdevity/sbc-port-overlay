@@ -20,9 +20,9 @@ typedef struct {
 static const struct {
     const char *guid, *face[FACES];
 } known_pads[] = {
-    /* GO-Super Gamepad (R36S, odroidgo3-joypad): A east b1, B south b0, X north b2, Y west b3. */
+    /* R36S, odroidgo3-joypad: A east b1, B south b0, X north b2, Y west b3. */
     {"190000004b4800000011000000010000", {"b1", "b0", "b2", "b3"}},
-    /* retrogame_joypad (RG DS): the same buttons. */
+    /* RG DS: the same buttons. */
     {"190000004b4800000111000000010000", {"b1", "b0", "b2", "b3"}},
 };
 
@@ -45,7 +45,6 @@ static span field(const char *line, size_t n, size_t index) {
     f.len = (size_t)((comma ? comma : end) - f.at);
     return f;
 }
-/* Index 0 to 3 for the a, b, x and y keys of a mapping field, -1 for any other field. */
 static int face_key(span f) {
     static const char keys[FACES] = {'a', 'b', 'x', 'y'};
     int i;
@@ -56,7 +55,6 @@ static int face_key(span f) {
             return i;
     return -1;
 }
-/* The bindings of a, b, x and y; 0 unless the line is a mapping that binds all four once. */
 static int faces(const char *line, size_t n, span face[FACES]) {
     size_t i;
     int k, found = 0;
@@ -114,7 +112,6 @@ static int db_faces(const char *db, span guid, span face[FACES]) {
     }
     return found;
 }
-/* The next element called name, outside comments. */
 static const char *element(const char *s, const char *name) {
     size_t n = strlen(name);
     while ((s = strchr(s, '<'))) {
@@ -147,7 +144,6 @@ static const char *es_pad(const char *xml, span guid, span name) {
     }
     return NULL;
 }
-/* Whether a, b, x and y are bound to the buttons es_input.cfg calls a, b, x and y. */
 static int es_bound(const char *pad, const span face[FACES]) {
     const char *end = element(pad, "/inputConfig"), *input = pad;
     int found = 0, k;
@@ -183,7 +179,6 @@ static int known_pad(const char *line, size_t n) {
             return (int)i;
     return -1;
 }
-/* A known pad's line with the left stick bound and neither the right one nor its axes. */
 static int lacks_right_stick(const char *line, size_t n) {
     int left = 0;
     size_t i;

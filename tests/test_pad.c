@@ -72,7 +72,6 @@ static void go_super(void) {
     check(AMBERELEC_LABEL, NULL, NULL, AMBERELEC_POSITIONAL, 1);
     assert(!strcmp(reported, AMBERELEC_LABEL));
     check(PORTMASTER_LABEL, NULL, NULL, PORTMASTER_POSITIONAL, 1);
-    /* Animal Crossing's launcher appends PortMaster's line after AmberELEC's. */
     check(AMBERELEC_LABEL "\n" PORTMASTER_LABEL "\n", NULL, NULL,
           AMBERELEC_POSITIONAL "\n" PORTMASTER_POSITIONAL "\n", 2);
     check(AMBERELEC_LABEL "\r\n" PORTMASTER_LABEL "\r\n", NULL, NULL,
@@ -80,14 +79,12 @@ static void go_super(void) {
     /* The GUID matches whatever its case, and the muOS files do not apply to it. */
     check("190000004B4800000011000000010000,GO,a:b1,b:b0,x:b2,y:b3,", NULL, NULL,
           "190000004B4800000011000000010000,GO,a:b0,b:b1,x:b3,y:b2,", 1);
-    /* Already positional, or bound some other way: left alone. */
     check(AMBERELEC_POSITIONAL, NULL, NULL, AMBERELEC_POSITIONAL, 0);
     check(GO_GUID ",GO,a:b1,b:b0,x:b3,y:b2,", NULL, NULL, GO_GUID ",GO,a:b1,b:b0,x:b3,y:b2,", 0);
     check(GO_GUID ",GO,a:b1,b:b0,x:b2,", NULL, NULL, GO_GUID ",GO,a:b1,b:b0,x:b2,", 0);
     check(GO_GUID ",GO,a:b1,b:b0,x:b2,y:b3,a:b1", NULL, NULL,
           GO_GUID ",GO,a:b1,b:b0,x:b2,y:b3,a:b1", 0);
 }
-/* The RG DS as BananaOS maps it: by label and without the right stick. */
 #define BANANA(a, b, x, y)                                                                         \
     "19009b4d4b4800000111000000010000,retrogame_joypad,a:" a ",b:" b ",back:b8,dpdown:b14,"        \
     "dpleft:b15,dpright:b16,dpup:b13,leftshoulder:b4,leftstick:b11,lefttrigger:b6,leftx:a0,"       \
@@ -100,7 +97,6 @@ static void right_stick(void) {
     check(BANANA("b0", "b1", "b3", "b2") "\r\n" OTHER "\n", NULL, NULL,
           BANANA("b0", "b1", "b3", "b2") "rightx:a2,righty:a3,\r\n" OTHER "\n", 1);
     check(GO_GUID ",GO" LEFT, NULL, NULL, GO_GUID ",GO" LEFT ",rightx:a2,righty:a3,", 1);
-    /* Bound, its axes in use, no left stick or an unknown pad: left alone. */
     check(GO_GUID ",GO" LEFT ",rightx:a3,", NULL, NULL, GO_GUID ",GO" LEFT ",rightx:a3,", 0);
     check(GO_GUID ",GO" LEFT ",+righty:+a3,", NULL, NULL, GO_GUID ",GO" LEFT ",+righty:+a3,", 0);
     check(GO_GUID ",GO" LEFT ",lefttrigger:a2,", NULL, NULL, GO_GUID ",GO" LEFT ",lefttrigger:a2,",
@@ -116,18 +112,14 @@ static void muos(void) {
     check(MUOS_RETRO, NULL, NULL, MUOS_RETRO, 0);
     check(MUOS_RETRO, retro_db, NULL, MUOS_RETRO, 0);
     check(MUOS_RETRO, "# empty\n", modern_db, MUOS_RETRO, 0);
-    /* Same bindings in both layouts. */
     check(MUOS_RETRO, retro_db, retro_db, MUOS_RETRO, 0);
-    /* retro that is not modern with both pairs exchanged. */
     check(MUOS_GUID ",muOS-Keys,a:b2,b:b3,x:b5,y:b4,", MUOS_GUID ",muOS-Keys,a:b2,b:b3,x:b5,y:b4,",
           modern_db, MUOS_GUID ",muOS-Keys,a:b2,b:b3,x:b5,y:b4,", 0);
     /* The last line for a GUID is the one SDL keeps. */
     check(MUOS_RETRO, MUOS_MODERN "\n" MUOS_RETRO, modern_db, MUOS_MODERN, 1);
-    /* Another pad in both files is judged by its own lines. */
     check(OTHER "\n" MUOS_RETRO "\n", retro_db, modern_db, OTHER "\n" MUOS_MODERN "\n", 1);
     check(OTHER_RETRO, retro_db, modern_db, OTHER_RETRO, 0);
 }
-/* ROCKNIX's shipped es_input.cfg entry, and its PortMaster mapper's lines for it. */
 #define H700_GUID "1900f6a24b480000df14000000010000"
 #define ES_INPUT(a, b, x, y)                                                                       \
     "<input name=\"a\" type=\"button\" id=\"" a "\" value=\"1\" />\n"                              \
@@ -141,7 +133,6 @@ static void muos(void) {
 #define H700_ES ES_PAD("H700 Gamepad", H700_GUID, ES_INPUT("1", "0", "3", "2"))
 #define H700_LABEL H700_GUID ",H700 Gamepad,a:b1,b:b0,x:b3,y:b2,start:b9,platform:Linux,"
 #define H700_POSITIONAL H700_GUID ",H700 Gamepad,a:b0,b:b1,x:b2,y:b3,start:b9,platform:Linux,"
-/* KNULLI Scarab on the RG40XX-H, and configgen's lines with "SWITCH A/B and X/Y" on and off. */
 #define RG40_GUID "19000000010000000100000000010000"
 #define RG40_NAME "Anbernic RG40XX-H Controller"
 #define RG40_ES ES_PAD(RG40_NAME, RG40_GUID, ES_INPUT("3", "4", "6", "5"))
@@ -157,24 +148,20 @@ static void es_input(void) {
 
     check_es("# nintendo layout\n" H700_LABEL "\n", rocknix, NULL,
              "# nintendo layout\n" H700_POSITIONAL "\n", 1);
-    /* ROCKNIX's xbox layout is positional already. */
     check_es(H700_POSITIONAL, rocknix, NULL, H700_POSITIONAL, 0);
     check_es(H700_LABEL, NULL, NULL, H700_LABEL, 0);
     check_es(RG40_XBOX, NULL, knulli,
              RG40_GUID "," RG40_NAME ",platform:Linux,a:b4,b:b3,x:b5,y:b6,start:b10,", 1);
     check_es(RG40_DEFAULT, NULL, knulli, RG40_DEFAULT, 0);
-    /* PortMaster's Xbox 360 line, which KNULLI ports pass along, stays. */
     check_es(OTHER "\n" RG40_XBOX, NULL,
              ES_FILE(ES_PAD("X", OTHER_GUID, ES_INPUT("1", "0", "3", "2")) RG40_ES),
              OTHER "\n" RG40_GUID "," RG40_NAME ",platform:Linux,a:b4,b:b3,x:b5,y:b6,start:b10,",
              1);
-    /* The user's file wins over the system's, by name before GUID alone. */
     check_es(RG40_XBOX, ES_FILE(RG40_USER_ES), knulli, RG40_XBOX, 0);
     check_es(RG40_XBOX, ES_FILE(ES_PAD("Other name", RG40_GUID, ES_INPUT("4", "3", "6", "5"))),
              knulli, RG40_GUID "," RG40_NAME ",platform:Linux,a:b4,b:b3,x:b5,y:b6,start:b10,", 1);
     check_es(RG40_XBOX, ES_FILE(ES_PAD("Other name", RG40_GUID, ES_INPUT("3", "4", "6", "5"))),
              NULL, RG40_GUID "," RG40_NAME ",platform:Linux,a:b4,b:b3,x:b5,y:b6,start:b10,", 1);
-    /* Commented out, unterminated, incomplete or not a button: nothing is known. */
     check_es(H700_LABEL, ES_FILE("<!--\n" H700_ES "-->\n"), NULL, H700_LABEL, 0);
     check_es(H700_LABEL, "<!--\n" H700_ES, NULL, H700_LABEL, 0);
     check_es(H700_LABEL, "<inputConfig deviceGUID=\"" H700_GUID "\">", NULL, H700_LABEL, 0);
@@ -200,7 +187,6 @@ static void unrelated(void) {
     check(OTHER "\n" AMBERELEC_LABEL "\n" MUOS_RETRO, retro_db, modern_db,
           OTHER "\n" AMBERELEC_POSITIONAL "\n" MUOS_MODERN, 2);
 }
-/* The RG DS pad mapped by label, with and without the checksum of its name. */
 static void rg_ds(void) {
     check("190000004b4800000111000000010000,retrogame_joypad,a:b1,b:b0,x:b2,y:b3,", NULL, NULL,
           "190000004b4800000111000000010000,retrogame_joypad,a:b0,b:b1,x:b3,y:b2,", 1);
@@ -226,7 +212,6 @@ static void malformed(void) {
     size_t i;
     for (i = 0; i < sizeof(kept) / sizeof(kept[0]); i++)
         check(kept[i], retro_db, modern_db, kept[i], 0);
-    /* Fields stay in place, empty ones and a missing trailing newline included. */
     check(GO_GUID ",GO,,a:b1,,b:b0,x:b2,y:b3,,", NULL, NULL, GO_GUID ",GO,,a:b0,,b:b1,x:b3,y:b2,,",
           1);
     check(GO_GUID ",GO,a:b1,b:b0,x:b2,y:b3", NULL, NULL, GO_GUID ",GO,a:b0,b:b1,x:b3,y:b2", 1);

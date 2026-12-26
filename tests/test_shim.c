@@ -1,7 +1,5 @@
 /* SPDX-License-Identifier: MIT */
-/* An SDL2 application that does not link the overlay, run with libspo_preload.so in LD_PRELOAD:
-   the shim must swallow the menu's input, save a declared setting and apply "Face buttons" once
-   per read. */
+/* An SDL2 application that does not link the overlay, run with libspo_preload.so in LD_PRELOAD. */
 #include <SDL.h>
 #include <SDL_syswm.h>
 #include <X11/Xlib.h>
@@ -16,8 +14,6 @@ static SDL_Renderer *renderer;
 static SDL_Texture *sprite, *target;
 static Uint32 reference[320 * 240];
 
-/* Blending, a texture, a clip, a render target and a draw that continues the previous frame's
-   state. */
 static void scene(SDL_Window *w) {
     static Uint32 pixels[320 * 240];
     static int frames;
@@ -46,7 +42,6 @@ static void scene(SDL_Window *w) {
     assert(!memcmp(reference, pixels, sizeof pixels));
     SDL_RenderPresent(renderer);
 }
-/* Pixels on screen that differ from the scene the application drew. */
 static int overlaid(SDL_Window *w) {
     SDL_SysWMinfo wm;
     XImage *image;
@@ -92,7 +87,6 @@ static int poll_event(SDL_Event *e) {
             return 1;
     return 0;
 }
-/* Poll and wait read the same queue; each event is swapped once, whichever call reads it. */
 static void face_buttons(void) {
     SDL_Event e;
     int i;

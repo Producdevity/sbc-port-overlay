@@ -64,7 +64,6 @@ static int reset_scene;
 static spo_sampling_stats sampling_begin;
 static double warm_cpu_sum, warm_cpu_max;
 static size_t warm_cpu_count;
-/* Fixed readings for review renders. */
 static void simulate_readings(int bad) {
     static const double normal[SPO_ITEM_COUNT] = {
         [SPO_SYSTEM_CPU] = 34,  [SPO_GPU_LOAD] = 62,
@@ -81,7 +80,6 @@ static void simulate_readings(int bad) {
             spo->metrics[i] = (spo_metric){bad ? worn[i] : normal[i], now, 1};
     spo->battery_charging = !bad;
 }
-/* Steady frames with a mild and a hard hitch, or a slow game, for review renders. */
 static uint64_t simulated_interval(int bad, int frame) {
     if (bad)
         return (uint64_t)(frame % 7 == 0 ? 61e6 : 41e6 + (frame % 5) * 2e6);

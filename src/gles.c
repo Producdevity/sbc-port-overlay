@@ -560,8 +560,7 @@ static void prepare(spo_gl *g, gl_state *state, uint32_t width, uint32_t height)
 static uint32_t pair(float a, float b) {
     return (uint32_t)a | ((uint32_t)b << 16);
 }
-/* Returns the quad count. ES3 keeps the graph as one quad that the vertex shader widens into the
-   bars; ES2 has no vertex IDs, so each bar is a quad here. */
+/* ES2 has no vertex IDs, so each graph bar is a quad; ES3 widens one quad in the vertex shader. */
 static uint32_t stage_mesh(spo_gl *g, const spo_mesh *mesh) {
     uint32_t n = 0;
     g->graph_first = -1;

@@ -7,8 +7,8 @@ static const spo_button buttons[] = {
     SPO_L3,    SPO_R3,   SPO_L1,      SPO_R1,      SPO_UP,      SPO_DOWN,    SPO_LEFT,
     SPO_RIGHT, SPO_MISC, SPO_PADDLE1, SPO_PADDLE2, SPO_PADDLE3, SPO_PADDLE4, SPO_TOUCHPAD};
 static const spo_axis axes[] = {SPO_LX, SPO_LY, SPO_RX, SPO_RY, SPO_LT, SPO_RT};
-/* Set while the overlay reads button state itself, so a preload shim's hooked
-   SDL_GameControllerGetButton reports the raw buttons. */
+/* Set while the overlay reads button state itself, so that the preload shim's hook reports the
+   raw buttons. */
 _Thread_local int spo_raw_buttons;
 static void sync_controller(SDL_JoystickID id) {
     SDL_GameController *controller = SDL_GameControllerFromInstanceID(id);

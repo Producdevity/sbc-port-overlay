@@ -69,7 +69,6 @@ enum {
     TEXTURE = 0x1702,
     ENV_PARAMS = 11
 };
-/* Fixed-function state that alters a textured, vertex-coloured triangle draw. */
 static const GLenum base_enables[] = {0x0be2, 0x0b71, 0x0b44, 0x0c11, 0x0b90, 0x0bc0,
                                       0x0b60, 0x0b50, 0x0bf2, 0x8037, 0x809e, 0x80a0};
 static const GLenum env_names[ENV_PARAMS] = {0x2200, 0x8571, 0x8572, 0x8580, 0x8590, 0x8588,

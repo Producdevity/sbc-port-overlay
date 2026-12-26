@@ -32,7 +32,6 @@ static void texture_subimage(GLenum target, GLint level, GLint x, GLint y, GLsiz
     }
     glTexSubImage2D(target, level, x, y, w, h, format, type, data);
 }
-/* Only a font change may write the atlas, and it first gives the atlas new storage. */
 static void texture_image(GLenum target, GLint level, GLint internal, GLsizei w, GLsizei h,
                           GLint border, GLenum format, GLenum type, const void *data) {
     if (rendering) {
@@ -221,7 +220,6 @@ static void take(audit *a) {
     assert(a->count < 256);
     assert(glGetError() == GL_NO_ERROR);
 }
-/* Every pixel of one native glyph cell must match the atlas source at 1:1. */
 static void check_glyph(int size, char code, int x0, int y0) {
     const spo_font_info *f = spo_font_get((uint32_t)size);
     uint8_t band[SPO_ATLAS * 32 * 4], pixel[4];
@@ -449,7 +447,6 @@ int main(int argc, char **argv) {
         assert(stats.draw_calls == 1);
     }
     {
-        /* Counters, indicators, then FPS: labels start 16 px apart at the default size. */
         check_glyph(2, 'C', 12, 12);
         check_glyph(2, 'S', 12, 12 + 16 * 8);
         check_glyph(2, 'F', 12, 12 + 16 * 16);

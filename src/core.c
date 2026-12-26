@@ -91,7 +91,6 @@ void spo_apply_preset(uint32_t p) {
     spo->indicator_mask = p == 4 ? 255 : 0;
     spo_metrics_request();
 }
-/* Custom is set when no preset matches the toggles. */
 void spo_overlay_sync(void) {
     static const uint32_t sensors = SPO_BIT(SPO_SYSTEM_CPU) |
                                     SPO_BIT(SPO_GPU_LOAD) | SPO_BIT(SPO_CPU_CLOCK) |

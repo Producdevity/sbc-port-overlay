@@ -66,7 +66,6 @@ static void face_buttons(void) {
     spo_config config = face_config(path);
     SDL_Event event;
     assert(fd >= 0);
-    /* As set: no event changes. */
     assert(write(fd, "[spo]\nface_buttons=0\n", 21) == 21);
     close(fd);
     assert(spo_init(&config) == SPO_OK && !spo_face_buttons_swapped());
@@ -75,7 +74,6 @@ static void face_buttons(void) {
                mapped(SDL_CONTROLLERBUTTONUP, (Uint8)i) == i);
     spo_map_sdl_event(NULL);
     spo_shutdown();
-    /* Swapped: A with B and X with Y, on press and release; nothing else moves. */
     fd = open(path, O_WRONLY | O_TRUNC);
     assert(fd >= 0 && write(fd, "[spo]\nface_buttons=1\n", 21) == 21);
     close(fd);
@@ -96,8 +94,6 @@ static void face_buttons(void) {
     event.type = SDL_JOYBUTTONDOWN;
     spo_map_sdl_event(&event);
     assert(event.jbutton.button == 0);
-    /* The overlay reads the events as the system reports them: Guide opens the menu, and the
-       menu's Back (B, East) closes it. */
     pad_button(7, SDL_CONTROLLERBUTTONDOWN, SDL_CONTROLLER_BUTTON_GUIDE);
     pad_button(7, SDL_CONTROLLERBUTTONUP, SDL_CONTROLLER_BUTTON_GUIDE);
     assert(spo_menu_is_open());

@@ -17,7 +17,6 @@ static const struct {
 const spo_font_info *spo_font_get(uint32_t size) {
     return &faces[size < 1 ? 0 : size > 4 ? 3 : size - 1].info;
 }
-/* Atlas rows [y0, y0 + rows) of the glyph grid for one size, as RGBA. */
 void spo_font_band(uint32_t size, uint32_t y0, uint32_t rows, uint8_t *rgba) {
     const uint32_t index = size < 1 ? 0 : size > 4 ? 3 : size - 1;
     const spo_font_info *f = &faces[index].info;
@@ -40,7 +39,6 @@ void spo_font_band(uint32_t size, uint32_t y0, uint32_t rows, uint8_t *rgba) {
     }
 }
 
-/* Controller glyphs are drawn at run time into the atlas cells that the font leaves free. */
 enum { SUPER = 4 };
 static spo_glyph glyphs[4][SPO_GLYPH_COUNT];
 static int glyphs_ready[4];
@@ -134,7 +132,6 @@ static int inside_triangle(double x, double y, double ax, double ay, double bx, 
     int negative = d1 < 0 || d2 < 0 || d3 < 0, positive = d1 > 0 || d2 > 0 || d3 > 0;
     return !(negative && positive);
 }
-/* Arrows inside the D-pad arms: 0 up, 1 down, 2 left, 3 right. */
 static int inside_arrow(double x, double y, double size, double stroke, int arm) {
     double c = size / 2, a = size * 0.22, tip = c - stroke - 0.5, base = a - 0.2,
            half = a - stroke - 0.2;
@@ -148,7 +145,7 @@ static int inside_arrow(double x, double y, double size, double stroke, int arm)
         return inside_triangle(x, y, c - tip, c, c - base, c - half, c - base, c + half);
     return inside_triangle(x, y, c + tip, c, c + base, c - half, c + base, c + half);
 }
-/* Shape membership of one sample point: 1 for the outline, 2 for a filled part. */
+/* 1 for the outline, 2 for a filled part. */
 static int shape(int id, double x, double y, double w, double h, double stroke) {
     static const double offsets[8][2] = {{1, 0}, {-1, 0}, {0, 1},  {0, -1},
                                          {1, 1}, {-1, 1}, {1, -1}, {-1, -1}};

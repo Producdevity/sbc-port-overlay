@@ -27,8 +27,8 @@ class session {
         return result_;
     }
 };
-// A menu tab whose options store straight into the port's atomics, which must outlive the overlay.
-// Each starts at the value its atomic holds, or at the saved one.
+// The options store straight into the port's atomics, which must outlive the overlay. Each starts
+// at the saved value, or at the one its atomic holds.
 class page {
     spo_id id_ = 0;
     spo_result result_;
@@ -97,7 +97,6 @@ class page {
         option.user = user;
         return add(option);
     }
-    // SPO_OK, or the first error of the page and its options.
     spo_result result() const noexcept {
         return result_;
     }

@@ -113,7 +113,6 @@ static int tone_fps(double fps) {
            : fps < spo->fps_high * 0.98 ? SPO_TONE_WARN
                                         : SPO_TONE_GOOD;
 }
-/* A colour change shows only after the new colour has held for a second. */
 void spo_colours_step(uint64_t now) {
     int raw = tone_fps(spo->fps);
     if (!spo->tone_ready) {
@@ -148,7 +147,6 @@ static void put(spo_row *r, int cell, int tone, int reserve, const char *format,
 static int visible(int id) {
     return (spo->overlay.items & SPO_BIT(id)) && spo->metrics[id].valid;
 }
-/* A value that is on shows a placeholder until the sampler delivers it. */
 static int wanted(int id) {
     return (spo->overlay.items & SPO_BIT(id)) &&
            (spo->metrics[id].valid || (spo->available_items & SPO_BIT(id)));
@@ -164,7 +162,6 @@ static void formatted(uint64_t now) {
     memcpy(previous, spo->rows, sizeof(previous));
     spo->row_count = 0;
     spo_colours_step(now);
-    /* Rows follow MangoHud's order; the frame graph sits under the FPS row. */
     if (wanted(SPO_GPU_LOAD) || wanted(SPO_GPU_CLOCK)) {
         r = new_row("GPU");
         if (visible(SPO_GPU_LOAD)) {
@@ -413,7 +410,6 @@ static int wrapped(const menu_plan *m, int x, int y, const char *value, const ui
     } while (offset < length);
     return 1;
 }
-/* Tabs that fit between the shoulder keys; the active tab stays visible. */
 static int tab_bar(const menu_plan *m, int x, int y) {
     int count = spo_menu_tabs(), first = spo->tab, last = spo->tab, used, i, left, right;
     int gap = m->cw * 2,
@@ -515,7 +511,6 @@ static int hints_width(const menu_plan *m, const hint *h, int count, int words) 
     }
     return width;
 }
-/* Words follow the glyphs when they fit. */
 static int menu_footer(const menu_plan *m, int x, int y) {
     int kind = spo_menu_row_kind(spo->cursor), count = 0, i, at, words;
     hint hints[4];
@@ -626,7 +621,6 @@ static spo_result signature(uint32_t width, uint32_t height, uint64_t now) {
     h = face->ch + 2 * pad;
     if (w > (int)width - 16 || h > (int)height - 16)
         return SPO_OK;
-    /* Bottom right, or bottom left when the stats panel sits bottom right. */
     at = spo_anchor(width, height, w, h,
                     spo->overlay.items && spo->overlay.anchor == SPO_BOTTOM_RIGHT ? SPO_BOTTOM_LEFT
                                                                                   : SPO_BOTTOM_RIGHT);

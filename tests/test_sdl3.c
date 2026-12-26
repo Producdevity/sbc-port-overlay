@@ -63,7 +63,6 @@ static void face_buttons(void) {
     spo_shutdown();
     unlink(path);
 }
-/* Without a screen window, the overlay takes no events. */
 int main(void) {
     spo_config config = {0};
     SDL_Event e;

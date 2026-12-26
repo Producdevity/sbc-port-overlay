@@ -1,6 +1,4 @@
 /* SPDX-License-Identifier: MIT */
-/* SDL3 counterpart of sdl2.c for the second screen and "Face buttons"; the host maps its own
-   controller events, as Starlet's does. */
 #include "spo.h"
 #include <SDL3/SDL.h>
 #define SPO_SDL3 1

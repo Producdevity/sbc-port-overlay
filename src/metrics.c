@@ -209,7 +209,7 @@ int spo_parse_gpu_load(const char *text, double *out) {
     return 1;
 }
 /* Without a devfreq load file, GPU load comes from the Mali job manager's GPU_ACTIVE counter and
-   the devfreq clock. The reader itself is only open while the item is shown. */
+   the devfreq clock. */
 static void hw_load_init(spo_sampler *sample) {
     uint32_t i;
     for (i = 0; i < sample->source_count; i++) {
