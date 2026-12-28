@@ -12,7 +12,8 @@ Rules for changes:
 
 ## Tests
 
-Run `tools/lint.sh` before you push. `tools/lint.sh --fix` formats the code.
+Install [pre-commit](https://pre-commit.com) and run `pre-commit install` once. `pre-commit run --all-files` checks the
+whole repository.
 
 ```sh
 cmake -S . -B build && cmake --build build && ctest --test-dir build
