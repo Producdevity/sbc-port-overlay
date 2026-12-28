@@ -12,6 +12,8 @@ Rules for changes:
 
 ## Tests
 
+Run `tools/lint.sh` before you push. `tools/lint.sh --fix` formats the code.
+
 ```sh
 cmake -S . -B build && cmake --build build && ctest --test-dir build
 ```
