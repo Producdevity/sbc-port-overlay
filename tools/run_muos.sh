@@ -31,6 +31,7 @@ trap cleanup_local EXIT HUP INT TERM
 cp build-aarch64/spo_demo "$package/spo_demo"
 cp tools/muos_run_remote.sh "$package/muos_run_remote.sh"
 printf '%s %s %s %s %s %s %s %s %s\n' "$preset" "$mode" "$duration" "$uncapped" "$major" "$maxitems" "$cpu_khz" "$work" "$fps" > "$package/params"
+# shellcheck disable=SC2016 # expands on the device
 remote='set -eu
 umask 077
 lock=/tmp/pm-device-lock

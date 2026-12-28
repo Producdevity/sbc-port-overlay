@@ -33,6 +33,7 @@ case "$extra" in *[!A-Za-z0-9_.\ =-]*) exit 2;; esac
 printf '%s\n' "$extra" > "$package/args"
 files="spo_demo knulli_run_remote.sh params args"
 if [ -n "${SPO_BACKDROP:-}" ]; then cp "$SPO_BACKDROP" "$package/backdrop.bmp"; files="$files backdrop.bmp"; fi
+# shellcheck disable=SC2016 # expands on the device
 remote='set -eu
 umask 077
 lock=/tmp/pm-device-lock
@@ -64,5 +65,6 @@ created=1
 printf "%s\n" "$owner" > "$root/owner"
 tar -xf - -C "$root"
 SPO_PREPARED=1 exec sh "$root/knulli_run_remote.sh"'
+# shellcheck disable=SC2086 # a list of names
 COPYFILE_DISABLE=1 tar -C "$package" -cf - $files |
     ssh -o BatchMode=yes -o ConnectTimeout=8 "${SPO_SSH_HOST:?set SPO_SSH_HOST to the device SSH host}" "$remote"

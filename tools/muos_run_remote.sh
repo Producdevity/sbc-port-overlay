@@ -38,7 +38,7 @@ cleanup() {
     fi
     if [ -n "$pid" ] && [ "$(readlink -f "/proc/$pid/exe" 2>/dev/null)" = "$root/spo_demo" ]; then
         kill -TERM "$pid" 2>/dev/null
-        for n in $(seq 1 10); do kill -0 "$pid" 2>/dev/null || break; sleep 1; done
+        for _ in $(seq 1 10); do kill -0 "$pid" 2>/dev/null || break; sleep 1; done
         if [ "$(readlink -f "/proc/$pid/exe" 2>/dev/null)" = "$root/spo_demo" ]; then
             kill -KILL "$pid" 2>/dev/null
         fi
@@ -199,8 +199,11 @@ ran=1
     if [ "$(cat /opt/muos/config/boot/device_mode)" = 1 ]; then
         export SDL_HQ_SCALER=2 SDL_ROTATION=0 SDL_BLITTER_DISABLED=1
     else
+        # shellcheck disable=SC2155 # a missing file leaves it empty
         export SDL_HQ_SCALER="$(cat /opt/muos/device/config/sdl/scaler)"
+        # shellcheck disable=SC2155 # a missing file leaves it empty
         export SDL_ROTATION="$(cat /opt/muos/device/config/sdl/rotation)"
+        # shellcheck disable=SC2155 # a missing file leaves it empty
         export SDL_BLITTER_DISABLED="$(cat /opt/muos/device/config/sdl/blitter_disabled)"
     fi
     export SDL_ASSERT=always_ignore LD_LIBRARY_PATH=/opt/muos/frontend/lib:/usr/lib
@@ -215,7 +218,8 @@ printf '%s\n' "$pid" > "$root/app.pid"
 if [ "$mode" = input ]; then
     [ "$(cat /sys/class/input/event3/device/name)" = muOS-Keys ] || exit 1
     ready=0
-    for n in $(seq 1 15); do
+    for _ in $(seq 1 15); do
+        # shellcheck disable=SC2010 # needs the link targets
         if grep -q '^input_grab,1' "$root/run.log" && ls -l "/proc/$pid/fd" | grep -q '/dev/input/event3'; then ready=1; break; fi
         sleep 1
     done
@@ -247,7 +251,7 @@ if [ "$mode" = input ]; then
     grep -q '^input,b,1,consumed,1,menu_before,1,menu_after,0' "$root/run.log" || exit 1
 fi
 limit=$((duration*9+25))
-for n in $(seq 1 "$limit"); do kill -0 "$pid" 2>/dev/null || break; sleep 1; done
+for _ in $(seq 1 "$limit"); do kill -0 "$pid" 2>/dev/null || break; sleep 1; done
 if kill -0 "$pid" 2>/dev/null; then echo 'Demo exceeded its time limit' >&2; exit 1; fi
 status=0
 wait "$pid" || status=$?

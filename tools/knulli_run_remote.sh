@@ -31,7 +31,7 @@ cleanup() {
     failed=0
     if [ -n "$pid" ] && [ "$(readlink -f "/proc/$pid/exe" 2>/dev/null)" = "$root/spo_demo" ]; then
         kill -TERM "$pid" 2>/dev/null
-        for n in $(seq 1 15); do kill -0 "$pid" 2>/dev/null || break; sleep 1; done
+        for _ in $(seq 1 15); do kill -0 "$pid" 2>/dev/null || break; sleep 1; done
         if [ "$(readlink -f "/proc/$pid/exe" 2>/dev/null)" = "$root/spo_demo" ]; then kill -KILL "$pid" 2>/dev/null; fi
     fi
     if [ "$suspended" = 1 ]; then
@@ -126,7 +126,7 @@ ran=1
     exec ./spo_demo "$@"
 ) > "$root/run.log" 2>&1 &
 pid=$!
-for n in $(seq 1 "$((duration*9+25))"); do kill -0 "$pid" 2>/dev/null || break; sleep 1; done
+for _ in $(seq 1 "$((duration*9+25))"); do kill -0 "$pid" 2>/dev/null || break; sleep 1; done
 if kill -0 "$pid" 2>/dev/null; then echo 'Demo exceeded time limit' >&2; exit 1; fi
 status=0
 wait "$pid" || status=$?
