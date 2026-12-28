@@ -9,9 +9,9 @@
 #include <unistd.h>
 
 static const char *const keys[SPO_ITEM_COUNT] = {
-    "fps",         "frame_time", "graph",         "low_1",     "system_cpu",
-    "process_cpu", "gpu_load",   "cpu_clock",     "gpu_clock", "temperature",
-    "battery",     "rss",        "ram",       "self_cost", "charging",    "power"};
+    "fps",      "frame_time", "graph",     "low_1",       "system_cpu", "process_cpu",
+    "gpu_load", "cpu_clock",  "gpu_clock", "temperature", "battery",    "rss",
+    "ram",      "self_cost",  "charging",  "power"};
 static const char *const anchors[] = {"top_left",    "top_center",    "top_right",
                                       "center_left", "center",        "center_right",
                                       "bottom_left", "bottom_center", "bottom_right"};

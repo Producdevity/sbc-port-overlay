@@ -45,8 +45,8 @@ static void fail(unsigned line, const char *what) {
     errors++;
 }
 static void flush(section *s, unsigned line) {
-    spo_option_desc d = {sizeof d, 0, SPO_TOGGLE, NULL, NULL, NULL, 0, 0, 1, 1, NULL, 0,
-                         changed, NULL, NULL};
+    spo_option_desc d = {sizeof d, 0, SPO_TOGGLE, NULL, NULL,    NULL, 0,   0,
+                         1,        1, NULL,       0,    changed, NULL, NULL};
     const char *choices[16];
     char *p, *dot, *rest, key[33];
     uint32_t i;
@@ -117,7 +117,9 @@ spo_result spo_settings_parse(char *text) {
                 continue;
             }
             *end = 0;
-            s.kind = !strncmp(line + 1, "page ", 5) ? 'p' : !strncmp(line + 1, "option ", 7) ? 'o' : 0;
+            s.kind = !strncmp(line + 1, "page ", 5)     ? 'p'
+                     : !strncmp(line + 1, "option ", 7) ? 'o'
+                                                        : 0;
             if (!s.kind)
                 fail(n, "unknown section");
             else
@@ -142,8 +144,10 @@ spo_result spo_settings_parse(char *text) {
             copy(s.choices, sizeof s.choices, v);
         else if (!strcmp(line, "default") || !strcmp(line, "min") || !strcmp(line, "max") ||
                  !strcmp(line, "step")) {
-            int32_t *field = line[0] == 'd' ? &s.def : !strcmp(line, "min") ? &s.min
-                             : !strcmp(line, "max") ? &s.max : &s.step;
+            int32_t *field = line[0] == 'd'         ? &s.def
+                             : !strcmp(line, "min") ? &s.min
+                             : !strcmp(line, "max") ? &s.max
+                                                    : &s.step;
             if (!number(v, field))
                 fail(n, "not a number");
         } else

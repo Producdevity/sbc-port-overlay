@@ -56,7 +56,9 @@
       (GLenum, GLint, GLint, GLsizei, GLsizei, GLint, GLenum, GLenum, const void *))               \
     X(void, Uniform1i, (GLint, GLint))
 #define FIELD(ret, name, args) ret(*name) args;
-static struct { FUNCS(FIELD) } gl;
+static struct {
+    FUNCS(FIELD)
+} gl;
 #undef FIELD
 static volatile sig_atomic_t stopped;
 static int paused;
@@ -66,13 +68,13 @@ static double warm_cpu_sum, warm_cpu_max;
 static size_t warm_cpu_count;
 static void simulate_readings(int bad) {
     static const double normal[SPO_ITEM_COUNT] = {
-        [SPO_SYSTEM_CPU] = 34,  [SPO_GPU_LOAD] = 62,
-        [SPO_CPU_CLOCK] = 1512, [SPO_GPU_CLOCK] = 648,  [SPO_TEMPERATURE] = 52,
-        [SPO_BATTERY] = 87,     [SPO_RSS] = 412,        [SPO_RAM_USED] = 503, [SPO_CHARGING] = 1};
+        [SPO_SYSTEM_CPU] = 34, [SPO_GPU_LOAD] = 62,    [SPO_CPU_CLOCK] = 1512,
+        [SPO_GPU_CLOCK] = 648, [SPO_TEMPERATURE] = 52, [SPO_BATTERY] = 87,
+        [SPO_RSS] = 412,       [SPO_RAM_USED] = 503,   [SPO_CHARGING] = 1};
     static const double worn[SPO_ITEM_COUNT] = {
-        [SPO_SYSTEM_CPU] = 97,  [SPO_GPU_LOAD] = 89,
-        [SPO_CPU_CLOCK] = 1008, [SPO_GPU_CLOCK] = 360,  [SPO_TEMPERATURE] = 83,
-        [SPO_BATTERY] = 8,      [SPO_RSS] = 702,        [SPO_RAM_USED] = 41, [SPO_CHARGING] = 0};
+        [SPO_SYSTEM_CPU] = 97, [SPO_GPU_LOAD] = 89,    [SPO_CPU_CLOCK] = 1008,
+        [SPO_GPU_CLOCK] = 360, [SPO_TEMPERATURE] = 83, [SPO_BATTERY] = 8,
+        [SPO_RSS] = 702,       [SPO_RAM_USED] = 41,    [SPO_CHARGING] = 0};
     uint64_t now = spo_now();
     int i;
     for (i = SPO_SYSTEM_CPU; i < SPO_ITEM_COUNT; i++)
@@ -758,7 +760,7 @@ int main(int argc, char **argv) {
         a = seconds(CLOCK_THREAD_CPUTIME_ID);
         b = seconds(CLOCK_MONOTONIC);
         spo_counter_set(counter, 24);
-            if (simulate >= 0) {
+        if (simulate >= 0) {
             simulate_readings(simulate);
             spo->last_stamp = spo_now() - simulated_interval(simulate, ++frame_number);
         }

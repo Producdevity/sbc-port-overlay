@@ -202,8 +202,8 @@ static void upload_font(spo_gl1 *g, uint32_t size) {
     }
     g->font = size < 1 ? 1 : size > 4 ? 4 : size;
 }
-static spo_gl1 *gl1_create(spo_get_proc_fn get_proc, void *user, uint32_t font,
-                           char *renderer, size_t renderer_size) {
+static spo_gl1 *gl1_create(spo_get_proc_fn get_proc, void *user, uint32_t font, char *renderer,
+                           size_t renderer_size) {
     static const uint8_t solid[16] = {255, 255, 255, 255, 255, 255, 255, 255,
                                       255, 255, 255, 255, 255, 255, 255, 255};
     spo_gl1 *g = calloc(1, sizeof(*g));
@@ -273,7 +273,8 @@ static void gl1_destroy(spo_gl1 *g, int lost) {
 static void graph_bars(spo_gl1 *g, const spo_mesh *mesh, const spo_vertex *quad, uint32_t *n) {
     const spo_vertex *a = quad, *b = quad + 2;
     float width = b->x - a->x, height = b->y - a->y;
-    const float u = (SPO_ATLAS_SOLID_X - 0.5f) / SPO_ATLAS, v = (SPO_ATLAS_SOLID_Y - 0.5f) / SPO_ATLAS;
+    const float u = (SPO_ATLAS_SOLID_X - 0.5f) / SPO_ATLAS,
+                v = (SPO_ATLAS_SOLID_Y - 0.5f) / SPO_ATLAS;
     uint32_t count = mesh->graph_count > GRAPH_COLUMNS ? GRAPH_COLUMNS : mesh->graph_count;
     if (!mesh->graph_scale)
         return;
@@ -347,9 +348,9 @@ static spo_result gl1_draw(spo_gl1 *g, const spo_mesh *mesh, uint32_t width, uin
     return SPO_OK;
 }
 spo_result spo_gl1_backend_init(void) {
-    spo_gl1 *g = gl1_create(spo->config.get_proc_address, spo->config.gl_user,
-                            spo->overlay.font_scale, spo->renderer_name,
-                            sizeof(spo->renderer_name));
+    spo_gl1 *g =
+        gl1_create(spo->config.get_proc_address, spo->config.gl_user, spo->overlay.font_scale,
+                   spo->renderer_name, sizeof(spo->renderer_name));
     if (!g)
         return SPO_GL_UNAVAILABLE;
     spo->renderer = g;

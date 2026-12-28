@@ -26,9 +26,10 @@ static void texture_subimage(GLenum target, GLint level, GLint x, GLint y, GLsiz
                              GLenum format, GLenum type, const void *data) {
     if (rendering) {
         texture_calls++;
-        assert(font_upload && ((x == 0 && w == SPO_ATLAS) ||
-                               (x == SPO_ATLAS_SOLID_X - 1 && y == SPO_ATLAS_SOLID_Y - 1) ||
-                               (x >= 0 && w > 0 && x + w <= SPO_ATLAS && y + h <= SPO_ATLAS_SOLID_Y - 1)));
+        assert(font_upload &&
+               ((x == 0 && w == SPO_ATLAS) ||
+                (x == SPO_ATLAS_SOLID_X - 1 && y == SPO_ATLAS_SOLID_Y - 1) ||
+                (x >= 0 && w > 0 && x + w <= SPO_ATLAS && y + h <= SPO_ATLAS_SOLID_Y - 1)));
     }
     glTexSubImage2D(target, level, x, y, w, h, format, type, data);
 }

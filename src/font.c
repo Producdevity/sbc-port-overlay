@@ -71,9 +71,9 @@ static void glyph_layout(uint32_t index) {
     /* Free space: the unused cells of the last glyph row, then the rows under the grid. */
     int cursor_x[2] = {used * f->cw, 0}, cursor_y[2] = {(rows - 1) * f->ch, f->grid_h};
     int limit_y[2] = {rows * f->ch, SPO_ATLAS_SOLID_Y - 1};
-    static const int order[SPO_GLYPH_COUNT] = {SPO_GLYPH_MENU,    SPO_GLYPH_L1,     SPO_GLYPH_R1,
-                                               SPO_GLYPH_DPAD_UD, SPO_GLYPH_DPAD_LR, SPO_GLYPH_SOUTH,
-                                               SPO_GLYPH_EAST};
+    static const int order[SPO_GLYPH_COUNT] = {
+        SPO_GLYPH_MENU,    SPO_GLYPH_L1,    SPO_GLYPH_R1,  SPO_GLYPH_DPAD_UD,
+        SPO_GLYPH_DPAD_LR, SPO_GLYPH_SOUTH, SPO_GLYPH_EAST};
     caps_rows(index, &top, &bottom);
     yoff = top - pad > 0 ? top - pad : 0;
     height = bottom + 1 + pad - yoff;

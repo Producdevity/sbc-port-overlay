@@ -1,7 +1,8 @@
 # SPDX-License-Identifier: MIT
 """Convert the pinned Spleen ASCII subsets without a font-library dependency."""
-from pathlib import Path
+
 import hashlib
+from pathlib import Path
 
 root = Path(__file__).resolve().parents[1]
 FONTS = {

@@ -1,8 +1,8 @@
 /* SPDX-License-Identifier: MIT */
 #include "internal.h"
 #include <ctype.h>
-#include <stddef.h>
 #include <math.h>
+#include <stddef.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -92,14 +92,13 @@ void spo_apply_preset(uint32_t p) {
     spo_metrics_request();
 }
 void spo_overlay_sync(void) {
-    static const uint32_t sensors = SPO_BIT(SPO_SYSTEM_CPU) |
-                                    SPO_BIT(SPO_GPU_LOAD) | SPO_BIT(SPO_CPU_CLOCK) |
-                                    SPO_BIT(SPO_GPU_CLOCK) | SPO_BIT(SPO_TEMPERATURE) |
-                                    SPO_BIT(SPO_BATTERY) | SPO_BIT(SPO_RSS) |
-                                    SPO_BIT(SPO_RAM_USED) | SPO_BIT(SPO_CHARGING) |
-                                    SPO_BIT(SPO_POWER);
+    static const uint32_t sensors =
+        SPO_BIT(SPO_SYSTEM_CPU) | SPO_BIT(SPO_GPU_LOAD) | SPO_BIT(SPO_CPU_CLOCK) |
+        SPO_BIT(SPO_GPU_CLOCK) | SPO_BIT(SPO_TEMPERATURE) | SPO_BIT(SPO_BATTERY) |
+        SPO_BIT(SPO_RSS) | SPO_BIT(SPO_RAM_USED) | SPO_BIT(SPO_CHARGING) | SPO_BIT(SPO_POWER);
     uint32_t compared = ~(sensors & ~spo->available_items), p, i;
-    uint32_t counters = SPO_BIT(spo->counter_count) - 1, indicators = SPO_BIT(spo->indicator_count) - 1;
+    uint32_t counters = SPO_BIT(spo->counter_count) - 1,
+             indicators = SPO_BIT(spo->indicator_count) - 1;
     for (i = 0; i < 5; i++) {
         p = (spo->overlay.preset + i) % 5;
         if (((spo->overlay.items ^ spo_preset_items(p)) & compared) == 0 &&
@@ -124,7 +123,8 @@ spo_result spo_init(const spo_config *c) {
     spo_result result;
     if (spo)
         return SPO_ALREADY_INITIALIZED;
-    if (!c || (c->struct_size != sizeof(*c) && c->struct_size != offsetof(spo_config, port_author)) ||
+    if (!c ||
+        (c->struct_size != sizeof(*c) && c->struct_size != offsetof(spo_config, port_author)) ||
         c->abi_version != SPO_ABI_VERSION)
         return SPO_ABI;
     if (c->flags & ~(SPO_INIT_NO_RENDER | SPO_INIT_NO_SAMPLER_THREAD))
@@ -480,7 +480,8 @@ void spo_numeric_refresh(uint64_t now) {
                 uint32_t i, j, n = (frames + 99) / 100;
                 double sum = 0;
                 for (i = 0; i < frames; i++) {
-                    uint64_t value = spo->intervals[(spo->history_next + SPO_HISTORY - 1 - i) % SPO_HISTORY];
+                    uint64_t value =
+                        spo->intervals[(spo->history_next + SPO_HISTORY - 1 - i) % SPO_HISTORY];
                     for (j = 0; j < n; j++)
                         if (value > worst[j]) {
                             uint64_t old = worst[j];
@@ -546,8 +547,7 @@ spo_result spo_frame(uint32_t width, uint32_t height) {
         int render = !(spo->config.flags & SPO_INIT_NO_RENDER), routed = 0;
         uint32_t target_w = width, target_h = height;
         if (spo->sink && spo->screen_mode == 0 && spo->sink->available())
-            routed = spo->sink->routed(show, &target_w, &target_h) && target_w > 0 &&
-                     target_h > 0;
+            routed = spo->sink->routed(show, &target_w, &target_h) && target_w > 0 && target_h > 0;
         if (!routed && spo->routed) {
             spo->sink->submit(NULL);
             spo->mesh_width = spo->mesh_height = 0;

@@ -3,6 +3,8 @@
    game's: the game thread copies a mesh and never swaps or waits for it. */
 #include "internal.h"
 #include <dirent.h>
+#include <fcntl.h>
+#include <signal.h>
 #include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -10,10 +12,8 @@
 #include <sys/socket.h>
 #include <sys/un.h>
 #include <sys/wait.h>
-#include <unistd.h>
-#include <fcntl.h>
-#include <signal.h>
 #include <time.h>
+#include <unistd.h>
 
 #ifdef SPO_SDL3
 typedef SDL_Mutex spo_mutex;
@@ -82,7 +82,8 @@ static int window_event(const SDL_Event *e, Uint32 *id, int *resized) {
     if (e->type < SDL_EVENT_WINDOW_FIRST || e->type > SDL_EVENT_WINDOW_LAST)
         return 0;
     *id = e->window.windowID;
-    *resized = e->type == SDL_EVENT_WINDOW_RESIZED || e->type == SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED;
+    *resized =
+        e->type == SDL_EVENT_WINDOW_RESIZED || e->type == SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED;
     return 1;
 }
 #else
@@ -233,7 +234,8 @@ static int detect(void) {
     /* KMSDRM presents one window; the others route windows by title or by output. */
     /* The SDL3 shim names itself "sdl2" and the SDL2 driver it sits on in
        SDL3SHIM_SDL2_VIDEODRIVER. */
-    if (driver && !strcmp(driver, "sdl2") && env_equals("SDL3SHIM_SDL2_VIDEODRIVER", "wayland", "x11"))
+    if (driver && !strcmp(driver, "sdl2") &&
+        env_equals("SDL3SHIM_SDL2_VIDEODRIVER", "wayland", "x11"))
         driver = "wayland";
     if (!driver || (strcmp(driver, "wayland") && strcmp(driver, "x11")))
         return 0;
@@ -402,7 +404,8 @@ static int outputs_off(const char *json, size_t length, char names[][64], int ma
                 i += json[i] == '\\' ? 2 : 1;
             key_end = i;
             size_t colon = i + 1;
-            while (colon < length && (json[colon] == ' ' || json[colon] == '\n' || json[colon] == '\t'))
+            while (colon < length &&
+                   (json[colon] == ' ' || json[colon] == '\n' || json[colon] == '\t'))
                 colon++;
             if (depth == 2 && colon < length && json[colon] == ':') {
                 size_t n = key_end - start, at = colon + 1;
@@ -417,8 +420,8 @@ static int outputs_off(const char *json, size_t length, char names[][64], int ma
                         name[e - v - 1] = 0;
                         have_name = 1;
                     }
-                } else if (n == 5 && !strncmp(json + start, "power", 5) &&
-                           at + 5 <= length && !strncmp(v, "false", 5) && have_name && count < max) {
+                } else if (n == 5 && !strncmp(json + start, "power", 5) && at + 5 <= length &&
+                           !strncmp(v, "false", 5) && have_name && count < max) {
                     snprintf(names[count++], 64, "%s", name);
                 }
             }
@@ -593,8 +596,8 @@ static int open_window(void) {
         height = bounds.h;
     }
     watchdog_start();
-    screen.window = create_window(title && *title ? title : "Secondary", other, &bounds, width, height,
-                                  flags | SDL_WINDOW_HIDDEN);
+    screen.window = create_window(title && *title ? title : "Secondary", other, &bounds, width,
+                                  height, flags | SDL_WINDOW_HIDDEN);
     if (screen.window)
         screen.context = SDL_GL_CreateContext(screen.window);
     make_current(screen.game_window, screen.game_context);
@@ -860,7 +863,7 @@ static int screen_event(const SDL_Event *event, int32_t *consumed) {
         uint32_t slot = finger_slot(FINGER_ID(f), event->type == SPO_FINGER_DOWN);
         uint32_t phase = event->type == SPO_FINGER_DOWN ? SPO_TOUCH_DOWN
                          : event->type == SPO_FINGER_UP ? SPO_TOUCH_UP
-                                                       : SPO_TOUCH_MOVE;
+                                                        : SPO_TOUCH_MOVE;
         if (slot < SCREEN_FINGERS) {
             touch(slot, phase, f->x, f->y);
             if (phase == SPO_TOUCH_UP)

@@ -7,15 +7,15 @@
 #include <X11/Xlib.h>
 #include <X11/Xutil.h>
 #include <assert.h>
+#include <pthread.h>
+#include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <unistd.h>
-#include <pthread.h>
 #include <sys/socket.h>
 #include <sys/un.h>
 #include <sys/wait.h>
-#include <stdint.h>
+#include <unistd.h>
 
 typedef unsigned int GLuint;
 typedef unsigned char GLboolean;
@@ -108,10 +108,13 @@ static int sway_listener;
 static char commands[8][128];
 static volatile int command_count;
 static const char outputs_json[] =
-    "[\n  {\n    \"id\": 4,\n    \"type\": \"output\",\n    \"name\": \"DSI-2\",\n    \"nodes\": [],\n"
+    "[\n  {\n    \"id\": 4,\n    \"type\": \"output\",\n    \"name\": \"DSI-2\",\n    \"nodes\": "
+    "[],\n"
     "    \"modes\": [\n      {\n        \"width\": 640\n      }\n    ],\n    \"active\": true,\n"
-    "    \"power\": true\n  },\n  {\n    \"id\": 5,\n    \"type\": \"output\",\n    \"name\": \"DSI-1\",\n"
-    "    \"nodes\": [],\n    \"window\": null,\n    \"active\": true,\n    \"power\": false\n  }\n]";
+    "    \"power\": true\n  },\n  {\n    \"id\": 5,\n    \"type\": \"output\",\n    \"name\": "
+    "\"DSI-1\",\n"
+    "    \"nodes\": [],\n    \"window\": null,\n    \"active\": true,\n    \"power\": false\n  "
+    "}\n]";
 static void *sway_server(void *unused) {
     (void)unused;
     for (;;) {
@@ -217,7 +220,7 @@ int main(int argc, char **argv) {
     assert(game_context);
     main_thread = SDL_ThreadID();
     gen_textures = (void (*)(int, GLuint *))SDL_GL_GetProcAddress("glGenTextures");
-    is_texture = (GLboolean(*)(GLuint))SDL_GL_GetProcAddress("glIsTexture");
+    is_texture = (GLboolean (*)(GLuint))SDL_GL_GetProcAddress("glIsTexture");
     get_error = (unsigned (*)(void))SDL_GL_GetProcAddress("glGetError");
     flush = (void (*)(void))SDL_GL_GetProcAddress("glFlush");
     bind_texture = (void (*)(unsigned, GLuint))SDL_GL_GetProcAddress("glBindTexture");

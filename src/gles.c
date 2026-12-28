@@ -574,8 +574,7 @@ static uint32_t stage_mesh(spo_gl *g, const spo_mesh *mesh) {
             out[1] = pair(b->x, b->y);
             out[2] = a->u < 0 ? UINT32_MAX
                               : (uint32_t)(a->u * 256) | ((uint32_t)(a->v * 256) << 8) |
-                                    ((uint32_t)(b->u * 256) << 16) |
-                                    ((uint32_t)(b->v * 256) << 24);
+                                    ((uint32_t)(b->u * 256) << 16) | ((uint32_t)(b->v * 256) << 24);
             out[3] = (uint32_t)a->color[0] | ((uint32_t)a->color[1] << 8) |
                      ((uint32_t)a->color[2] << 16) | ((uint32_t)a->color[3] << 24);
         } else if (a->u < 0) {
@@ -584,9 +583,12 @@ static uint32_t stage_mesh(spo_gl *g, const spo_mesh *mesh) {
             for (uint32_t bar = 0; bar < GRAPH_COLUMNS; bar++, n++)
                 for (int k = 0; k < 6; k++) {
                     float column = (float)bar + corners[k][0];
-                    g->staged.vertices[n * 6 + (uint32_t)k] = (spo_vertex){
-                        a->x + width * column / GRAPH_COLUMNS, corners[k][1] ? b->y : a->y,
-                        -1.0f - (float)bar, corners[k][1], {a->color[0], a->color[1], a->color[2], a->color[3]}};
+                    g->staged.vertices[n * 6 + (uint32_t)k] =
+                        (spo_vertex){a->x + width * column / GRAPH_COLUMNS,
+                                     corners[k][1] ? b->y : a->y,
+                                     -1.0f - (float)bar,
+                                     corners[k][1],
+                                     {a->color[0], a->color[1], a->color[2], a->color[3]}};
                 }
         } else
             memcpy(g->staged.vertices + n++ * 6, a, 6 * sizeof(spo_vertex));
@@ -596,8 +598,8 @@ static uint32_t stage_mesh(spo_gl *g, const spo_mesh *mesh) {
 static void upload_mesh(spo_gl *g, const spo_mesh *mesh) {
     if (mesh->revision != g->cached_revision || mesh->count != g->cached_count) {
         uint32_t unit = g->es3 ? 16 : 6 * sizeof(spo_vertex), count = stage_mesh(g, mesh);
-        const uint8_t *data = g->es3 ? (const uint8_t *)g->staged.quads
-                                     : (const uint8_t *)g->staged.vertices;
+        const uint8_t *data =
+            g->es3 ? (const uint8_t *)g->staged.quads : (const uint8_t *)g->staged.vertices;
         const uint8_t *current = g->es3 ? (const uint8_t *)g->uploaded.quads[g->slot]
                                         : (const uint8_t *)g->uploaded.vertices[g->slot];
         if (count != g->slot_count[g->slot] || memcmp(data, current, (size_t)count * unit)) {

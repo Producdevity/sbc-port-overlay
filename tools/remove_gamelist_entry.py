@@ -1,10 +1,11 @@
 # SPDX-License-Identifier: MIT
 """Remove only the owned verification entry, preserving all other bytes."""
-from pathlib import Path, PurePosixPath
+
 import os
 import stat
 import sys
 import tempfile
+from pathlib import Path, PurePosixPath
 from xml.etree import ElementTree
 from xml.parsers import expat
 
@@ -68,21 +69,30 @@ def remove_entry(data: bytes, target: str) -> bytes:
 
 
 def empty_gamelist(data: bytes) -> bool:
-    root = ElementTree.fromstring(data, parser=ElementTree.XMLParser(target=ElementTree.TreeBuilder(insert_comments=True)))
-    return root.tag == 'gameList' and not root.attrib and len(root) == 0 and not (root.text or '').strip()
+    root = ElementTree.fromstring(
+        data, parser=ElementTree.XMLParser(target=ElementTree.TreeBuilder(insert_comments=True))
+    )
+    return (
+        root.tag == "gameList"
+        and not root.attrib
+        and len(root) == 0
+        and not (root.text or "").strip()
+    )
 
 
 if __name__ == "__main__":
     path = Path(sys.argv[1])
     before = path.read_bytes()
     after = remove_entry(before, sys.argv[2])
-    if sys.argv[3:] == ['--remove-empty'] and empty_gamelist(after):
+    if sys.argv[3:] == ["--remove-empty"] and empty_gamelist(after):
         path.unlink()
         sys.exit(0)
     if before != after:
         temporary = None
         try:
-            with tempfile.NamedTemporaryFile(dir=path.parent, prefix=".spo-gamelist-", delete=False) as out:
+            with tempfile.NamedTemporaryFile(
+                dir=path.parent, prefix=".spo-gamelist-", delete=False
+            ) as out:
                 temporary = Path(out.name)
                 os.chmod(temporary, stat.S_IMODE(path.stat().st_mode))
                 out.write(after)

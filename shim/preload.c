@@ -15,10 +15,10 @@
 #define EXPORT __attribute__((visibility("default")))
 #define GL_FRAMEBUFFER 0x8D40
 #define GL_FRAMEBUFFER_BINDING 0x8CA6
-#define NEXT(type, name) \
-    static type fn; \
-    if (!fn) \
-        fn = (type)dlsym(RTLD_NEXT, name)
+#define NEXT(type, name)                                                                           \
+    static type fn;                                                                                \
+    if (!fn)                                                                                       \
+    fn = (type)dlsym(RTLD_NEXT, name)
 
 typedef void (*swap_fn)(SDL_Window *);
 typedef void (*present_fn)(SDL_Renderer *);

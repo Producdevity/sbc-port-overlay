@@ -10,21 +10,22 @@ maxitems=${6:-0}
 cpu_khz=${7:-0}
 work=${8:-24}
 fps=${9:-0}
-case "$preset" in suite|0|1|2|3|4) ;; *) exit 2;; esac
-case "$mode" in benchmark|capture|input) ;; *) exit 2;; esac
-case "$fps" in 0|60) ;; *) exit 2;; esac
+case "$preset" in suite | 0 | 1 | 2 | 3 | 4) ;; *) exit 2 ;; esac
+case "$mode" in benchmark | capture | input) ;; *) exit 2 ;; esac
+case "$fps" in 0 | 60) ;; *) exit 2 ;; esac
 [ "$mode" != input ] || [ "$preset" != suite ] || exit 2
-case "$duration" in ''|*[!0-9]*) exit 2;; esac
+case "$duration" in '' | *[!0-9]*) exit 2 ;; esac
 [ "$duration" -ge 3 ] && [ "$duration" -le 45 ] || exit 2
-case "$uncapped:$major:$maxitems" in [01]:[23]:[01]) ;; *) exit 2;; esac
-case "$cpu_khz" in 0|1512000) ;; *) exit 2;; esac
-case "$work" in ''|*[!0-9]*) exit 2;; esac
+case "$uncapped:$major:$maxitems" in [01]:[23]:[01]) ;; *) exit 2 ;; esac
+case "$cpu_khz" in 0 | 1512000) ;; *) exit 2 ;; esac
+case "$work" in '' | *[!0-9]*) exit 2 ;; esac
 [ "$work" -ge 1 ] && [ "$work" -le 24 ] || exit 2
 package=$(mktemp -d "${TMPDIR:-/tmp}/spo-muos-package.XXXXXX")
 cleanup_local() {
     case "$package" in */spo-muos-package.*)
         rm -f "${package:?}/spo_demo" "$package/params" "$package/muos_run_remote.sh"
-        rmdir "$package";;
+        rmdir "$package"
+        ;;
     esac
 }
 trap cleanup_local EXIT HUP INT TERM

@@ -4,12 +4,15 @@
 # Usage: tools/build_preload.sh OUTPUT_DIR
 set -eu
 
-[ $# -eq 1 ] || { echo "usage: $0 OUTPUT_DIR" >&2; exit 2; }
+[ $# -eq 1 ] || {
+    echo "usage: $0 OUTPUT_DIR" >&2
+    exit 2
+}
 root=$(cd "$(dirname "$0")/.." && pwd)
 mkdir -p "$1"
 out=$(cd "$1" && pwd)
 
-docker build -q --platform linux/arm64 -t spo-preload-build - > /dev/null <<'EOF'
+docker build -q --platform linux/arm64 -t spo-preload-build - > /dev/null << 'EOF'
 FROM debian@sha256:b0c91cc181796d34c53f7ea106fbcddaf87f3e601cc371af6a24a019a489c980
 RUN printf 'deb [check-valid-until=no] http://snapshot.debian.org/archive/%s main\n' \
       'debian/20250101T000000Z bullseye' 'debian/20250101T000000Z bullseye-backports' \

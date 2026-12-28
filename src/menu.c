@@ -128,7 +128,8 @@ void spo_menu_describe(int row, spo_menu_row *r) {
         else if (screen)
             snprintf(r->value, sizeof(r->value), "%s", spo->screen_mode ? "Game" : "Second");
         else if (row == 0)
-            snprintf(r->value, sizeof(r->value), "%s", o->custom ? "Custom" : preset_names[o->preset]);
+            snprintf(r->value, sizeof(r->value), "%s",
+                     o->custom ? "Custom" : preset_names[o->preset]);
         else if (row == 1)
             snprintf(r->value, sizeof(r->value), "%s", anchor_names[o->anchor]);
         else if (row == 2) {

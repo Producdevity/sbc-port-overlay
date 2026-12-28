@@ -412,8 +412,8 @@ static int wrapped(const menu_plan *m, int x, int y, const char *value, const ui
 }
 static int tab_bar(const menu_plan *m, int x, int y) {
     int count = spo_menu_tabs(), first = spo->tab, last = spo->tab, used, i, left, right;
-    int gap = m->cw * 2,
-        room = m->w - 2 * m->padx - glyph_width(SPO_GLYPH_L1) - glyph_width(SPO_GLYPH_R1) - 4 * m->cw;
+    int gap = m->cw * 2, room = m->w - 2 * m->padx - glyph_width(SPO_GLYPH_L1) -
+                                glyph_width(SPO_GLYPH_R1) - 4 * m->cw;
     used = (int)strlen(spo_menu_tab_label(spo->tab)) * m->cw;
     for (;;) {
         int grew = 0;
@@ -439,20 +439,23 @@ static int tab_bar(const menu_plan *m, int x, int y) {
     left = x + m->padx;
     right = x + m->w - m->padx;
     if (!glyph(left, y + 3, SPO_GLYPH_L1, palette[SPO_TONE_LABEL], 255) ||
-        !glyph(right - glyph_width(SPO_GLYPH_R1), y + 3, SPO_GLYPH_R1, palette[SPO_TONE_LABEL], 255))
+        !glyph(right - glyph_width(SPO_GLYPH_R1), y + 3, SPO_GLYPH_R1, palette[SPO_TONE_LABEL],
+               255))
         return 0;
     left = x + (m->w - used) / 2;
     for (i = first; i <= last; i++) {
         const char *label = spo_menu_tab_label(i);
         int width = (int)strlen(label) * m->cw;
         if (spo->hit.tabs < SPO_TABS_MAX) {
-            spo->hit.tab[spo->hit.tabs] = (spo_rect){left - m->cw, y - 1, width + 2 * m->cw, m->bar};
+            spo->hit.tab[spo->hit.tabs] =
+                (spo_rect){left - m->cw, y - 1, width + 2 * m->cw, m->bar};
             spo->hit.tab_index[spo->hit.tabs++] = i;
         }
         if (i == spo->tab &&
             !rectangle(left - m->cw, y - 1, width + 2 * m->cw, m->bar - 2, highlight, 255))
             return 0;
-        if (!text(left, y + 3, label, palette[i == spo->tab ? SPO_TONE_VALUE : SPO_TONE_LABEL], 255))
+        if (!text(left, y + 3, label, palette[i == spo->tab ? SPO_TONE_VALUE : SPO_TONE_LABEL],
+                  255))
             return 0;
         left += width + gap;
     }
@@ -564,9 +567,12 @@ static spo_result menu(uint32_t width, uint32_t height) {
     y += m.pady + m.bar + 10;
     if (spo->tab == spo_menu_tabs() - 1) {
         char port[160], author[64], renderer[96];
-        const char *about[] = {port, author, renderer,
+        const char *about[] = {port,
+                               author,
+                               renderer,
                                "Overlay   Producdevity/sbc-port-overlay " SPO_VERSION " (MIT)",
-                               "Font      Spleen (BSD-2-Clause)", NULL};
+                               "Font      Spleen (BSD-2-Clause)",
+                               NULL};
         int row = 0, i, values = spo->author[0] ? 3 : 2;
         snprintf(port, sizeof(port), "Port      %s %s", spo->name, spo->version);
         snprintf(author, sizeof(author), "Ported by %s", spo->author);
@@ -609,7 +615,8 @@ int spo_signature_active(uint64_t now) {
 static spo_result signature(uint32_t width, uint32_t height, uint64_t now) {
     char line[64];
     uint64_t left = SPO_SIGNATURE_NS - (now - spo->signature_from);
-    uint32_t fade = left < SPO_SIGNATURE_FADE_NS ? (uint32_t)(left * 255 / SPO_SIGNATURE_FADE_NS) : 255;
+    uint32_t fade =
+        left < SPO_SIGNATURE_FADE_NS ? (uint32_t)(left * 255 / SPO_SIGNATURE_FADE_NS) : 255;
     int size = height >= 720 ? 3 : 2, w, h, pad;
     spo_rect at;
     snprintf(line, sizeof(line), "Port by %s", spo->author);
@@ -622,8 +629,9 @@ static spo_result signature(uint32_t width, uint32_t height, uint64_t now) {
     if (w > (int)width - 16 || h > (int)height - 16)
         return SPO_OK;
     at = spo_anchor(width, height, w, h,
-                    spo->overlay.items && spo->overlay.anchor == SPO_BOTTOM_RIGHT ? SPO_BOTTOM_LEFT
-                                                                                  : SPO_BOTTOM_RIGHT);
+                    spo->overlay.items && spo->overlay.anchor == SPO_BOTTOM_RIGHT
+                        ? SPO_BOTTOM_LEFT
+                        : SPO_BOTTOM_RIGHT);
     if (!rectangle(at.x, at.y, w, h, panel_color, (uint8_t)(fade * 160 / 255)) ||
         !text(at.x + pad, at.y + pad, line, palette[SPO_TONE_LABEL], (uint8_t)fade))
         return SPO_CAPACITY;

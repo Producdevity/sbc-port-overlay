@@ -7,30 +7,29 @@
 #include <string.h>
 #include <unistd.h>
 
-static const char *declaration =
-    "# comment\n"
-    "[page graphics]\n"
-    "label = Graphics\n"
-    "\n"
-    "[option graphics.vsync]\n"
-    "type = toggle\n"
-    "label = Vsync\n"
-    "default = 1\n"
-    "\n"
-    "[option graphics.msaa]\n"
-    "type = choice\n"
-    "label = Anti-aliasing\n"
-    "help = Samples per pixel.\n"
-    "choices = Off, 2x, 4x\n"
-    "default = 2\n"
-    "\n"
-    "[page audio]\n"
-    "[option audio.volume]\n"
-    "type = integer\n"
-    "min = 0\n"
-    "max = 100\n"
-    "step = 10\n"
-    "default = 50\n";
+static const char *declaration = "# comment\n"
+                                 "[page graphics]\n"
+                                 "label = Graphics\n"
+                                 "\n"
+                                 "[option graphics.vsync]\n"
+                                 "type = toggle\n"
+                                 "label = Vsync\n"
+                                 "default = 1\n"
+                                 "\n"
+                                 "[option graphics.msaa]\n"
+                                 "type = choice\n"
+                                 "label = Anti-aliasing\n"
+                                 "help = Samples per pixel.\n"
+                                 "choices = Off, 2x, 4x\n"
+                                 "default = 2\n"
+                                 "\n"
+                                 "[page audio]\n"
+                                 "[option audio.volume]\n"
+                                 "type = integer\n"
+                                 "min = 0\n"
+                                 "max = 100\n"
+                                 "step = 10\n"
+                                 "default = 50\n";
 
 /* Option ids follow registration order: vsync 1, msaa 2, volume 3. */
 static void expect(spo_id id, int32_t value) {
@@ -49,7 +48,8 @@ int main(void) {
     char text[1024], path[] = "/tmp/spo-settings-XXXXXX";
     int fd = mkstemp(path);
     FILE *f;
-    char bad[] = "[option nowhere.x]\ntype=toggle\n[option a]\n[page p]\nlabel\n[option p.k]\ntype=text\n";
+    char bad[] =
+        "[option nowhere.x]\ntype=toggle\n[option a]\n[page p]\nlabel\n[option p.k]\ntype=text\n";
     assert(fd >= 0);
     close(fd);
     f = fopen(path, "w");

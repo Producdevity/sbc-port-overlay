@@ -171,7 +171,14 @@ void spo_apply_preset(uint32_t);
 void spo_overlay_sync(void);
 uint32_t spo_preset_items(uint32_t);
 void spo_numeric_refresh(uint64_t);
-enum { SPO_ROW_NONE, SPO_ROW_HEADING, SPO_ROW_TOGGLE, SPO_ROW_CHOICE, SPO_ROW_SLIDER, SPO_ROW_ACTION };
+enum {
+    SPO_ROW_NONE,
+    SPO_ROW_HEADING,
+    SPO_ROW_TOGGLE,
+    SPO_ROW_CHOICE,
+    SPO_ROW_SLIDER,
+    SPO_ROW_ACTION
+};
 #define SPO_MENU_ROWS 10
 #define SPO_NOTICE_NS UINT64_C(4000000000)
 typedef struct {

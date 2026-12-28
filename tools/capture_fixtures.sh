@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: MIT
 set -eu
 host=${1:?SSH alias required}
-ssh -o BatchMode=yes -o ConnectTimeout=8 "$host" sh -s <<'REMOTE'
+ssh -o BatchMode=yes -o ConnectTimeout=8 "$host" sh -s << 'REMOTE'
 set -eu
 lock=/tmp/pm-device-lock
 mkdir "$lock" || exit 75

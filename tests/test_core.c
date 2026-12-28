@@ -325,7 +325,8 @@ static void parsers(void) {
             "42 (name (odd) )) R 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21", &a, &b) &&
         a == 23 && b == 21);
     assert(!spo_parse_process("42 (name) R 1 2", &a, &b));
-    assert(spo_parse_mem("MemTotal: 262144 kB\nMemFree: 1 kB\nMemAvailable: 131072 kB\n", &d) && d == 128);
+    assert(spo_parse_mem("MemTotal: 262144 kB\nMemFree: 1 kB\nMemAvailable: 131072 kB\n", &d) &&
+           d == 128);
     assert(!spo_parse_mem("MemTotal: 10 kB\nMemAvailable: 10 MB\n", &d));
     assert(!spo_parse_mem("MemAvailable: 10 kB\n", &d));
     assert(!spo_parse_mem("MemFree: 1024 kB\n", &d));
@@ -498,8 +499,9 @@ static void persistence(void) {
     spo_id id;
     int32_t value;
     spo_config c;
-    const char *ini = "[spo]\npreset=3\ncustom=1\nanchor=bottom_right\n[spo.items]\nprocess_cpu="
-                      "1\nrss=1\nmem_available=1\nbattery=1\n[port.graphics]\nscale=75\n[future]\nretain=yes\n";
+    const char *ini =
+        "[spo]\npreset=3\ncustom=1\nanchor=bottom_right\n[spo.items]\nprocess_cpu="
+        "1\nrss=1\nmem_available=1\nbattery=1\n[port.graphics]\nscale=75\n[future]\nretain=yes\n";
     assert(fd >= 0);
     assert(write(fd, ini, strlen(ini)) == (ssize_t)strlen(ini));
     close(fd);
@@ -511,7 +513,8 @@ static void persistence(void) {
     assert(change_calls == 1);
     assert(spo_option_get(id, &value) == SPO_OK && value == 75);
     assert(spo->overlay.anchor == 8 && spo->overlay.items & SPO_BIT(SPO_RSS));
-    assert(!(spo->overlay.items & SPO_BIT(SPO_PROCESS_CPU)) && !(spo->overlay.items & SPO_BIT(SPO_RAM_USED)));
+    assert(!(spo->overlay.items & SPO_BIT(SPO_PROCESS_CPU)) &&
+           !(spo->overlay.items & SPO_BIT(SPO_RAM_USED)));
     assert(spo->overlay.items & SPO_BIT(SPO_CHARGING));
     reject = 1;
     assert(spo_option_set(id, 80) == SPO_REJECTED);
@@ -718,7 +721,8 @@ static void graph_ring(void) {
     uint32_t revision = spo->mesh.revision;
     uint8_t previous[120][4];
     memcpy(previous, spo->mesh.graph_data, sizeof(previous));
-    assert(previous[0][0] >= spo->mesh.graph_scale * 2 / 5 && previous[0][0] <= spo->mesh.graph_scale * 3 / 5);
+    assert(previous[0][0] >= spo->mesh.graph_scale * 2 / 5 &&
+           previous[0][0] <= spo->mesh.graph_scale * 3 / 5);
     assert(spo->mesh.graph_count == 120);
     push_frames(25000000, 1, 1);
     assert(spo->mesh.graph_epoch == epoch && spo->mesh.graph_version == version + 1);
@@ -829,7 +833,8 @@ static void colours(void) {
     spo->frame_ms = 16.7;
     relayout();
     assert(find_row("FPS")->tone[0] == spo->tone_shown);
-    assert(find_row("FPS")->tone[1] == SPO_TONE_VALUE && find_row("FPS")->tone[2] == SPO_TONE_VALUE);
+    assert(find_row("FPS")->tone[1] == SPO_TONE_VALUE &&
+           find_row("FPS")->tone[2] == SPO_TONE_VALUE);
     {
         static const double load[] = {59, 60, 89, 90};
         static const int ladder[] = {SPO_TONE_VALUE, SPO_TONE_WARN, SPO_TONE_WARN, SPO_TONE_BAD};
@@ -879,9 +884,9 @@ static void graph_colour(void) {
 }
 static void sample_metrics(void) {
     static const double values[SPO_ITEM_COUNT] = {
-        [SPO_SYSTEM_CPU] = 3,  [SPO_CPU_CLOCK] = 1512,
-        [SPO_GPU_CLOCK] = 360, [SPO_TEMPERATURE] = 42,   [SPO_BATTERY] = 94,
-        [SPO_RSS] = 44,        [SPO_RAM_USED] = 796, [SPO_CHARGING] = 1, [SPO_POWER] = 1.6};
+        [SPO_SYSTEM_CPU] = 3,   [SPO_CPU_CLOCK] = 1512, [SPO_GPU_CLOCK] = 360,
+        [SPO_TEMPERATURE] = 42, [SPO_BATTERY] = 94,     [SPO_RSS] = 44,
+        [SPO_RAM_USED] = 796,   [SPO_CHARGING] = 1,     [SPO_POWER] = 1.6};
     for (int i = SPO_SYSTEM_CPU; i <= SPO_POWER; i++)
         if (i != SPO_GPU_LOAD)
             spo->metrics[i] = (spo_metric){values[i], spo_now(), 1};
@@ -1053,7 +1058,8 @@ static void second_screen(void) {
     spo_set_open(1);
     spo->cursor = 6;
     spo_menu_describe(6, &row);
-    assert(!strcmp(row.label, "Screen") && !strcmp(row.value, "Second") && row.kind == SPO_ROW_CHOICE);
+    assert(!strcmp(row.label, "Screen") && !strcmp(row.value, "Second") &&
+           row.kind == SPO_ROW_CHOICE);
     spo_menu_button(SPO_RIGHT);
     spo_menu_describe(6, &row);
     assert(!strcmp(row.value, "Game") && spo->screen_mode == 1 && spo->dirty);

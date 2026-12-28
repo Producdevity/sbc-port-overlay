@@ -1,16 +1,17 @@
 # SPDX-License-Identifier: MIT
 """Losslessly encode SDL's 24/32-bit BMP readback as PNG, without imaging deps."""
-from pathlib import Path
+
 import struct
 import sys
 import zlib
+from pathlib import Path
 
 
 def convert(source: Path, destination: Path) -> None:
     data = source.read_bytes()
     if data[:2] != b"BM" or len(data) < 54:
         raise ValueError("not a BMP")
-    offset, = struct.unpack_from("<I", data, 10)
+    (offset,) = struct.unpack_from("<I", data, 10)
     header, width, height, planes, bpp, compression = struct.unpack_from("<IiiHHI", data, 14)
     if header < 40 or width <= 0 or not height or planes != 1 or bpp not in (24, 32):
         raise ValueError("unsupported BMP layout")
@@ -46,10 +47,17 @@ def convert(source: Path, destination: Path) -> None:
             pixels.extend(data[start + channel] for channel in channels)
 
     def chunk(kind: bytes, payload: bytes) -> bytes:
-        return struct.pack(">I", len(payload)) + kind + payload + struct.pack(">I", zlib.crc32(kind + payload))
+        return (
+            struct.pack(">I", len(payload))
+            + kind
+            + payload
+            + struct.pack(">I", zlib.crc32(kind + payload))
+        )
 
     encoded = b"\x89PNG\r\n\x1a\n"
-    encoded += chunk(b"IHDR", struct.pack(">IIBBBBB", width, rows, 8, 6 if len(channels) == 4 else 2, 0, 0, 0))
+    encoded += chunk(
+        b"IHDR", struct.pack(">IIBBBBB", width, rows, 8, 6 if len(channels) == 4 else 2, 0, 0, 0)
+    )
     encoded += chunk(b"IDAT", zlib.compress(pixels)) + chunk(b"IEND", b"")
     destination.write_bytes(encoded)
 

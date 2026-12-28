@@ -9,19 +9,23 @@ uncapped=${5:-0}
 maxitems=${6:-0}
 work=${7:-24}
 fps=${8:-0}
-case "$preset" in suite|0|1|2|3|4) ;; *) exit 2;; esac
-case "$mode" in benchmark|capture) ;; *) exit 2;; esac
-case "$duration" in ''|*[!0-9]*) exit 2;; esac
+case "$preset" in suite | 0 | 1 | 2 | 3 | 4) ;; *) exit 2 ;; esac
+case "$mode" in benchmark | capture) ;; *) exit 2 ;; esac
+case "$duration" in '' | *[!0-9]*) exit 2 ;; esac
 [ "$duration" -ge 3 ] && [ "$duration" -le 45 ] || exit 2
-case "$menu" in -1|0|1|2|3) ;; *) exit 2;; esac
-case "$uncapped:$maxitems" in 0:0|0:1|1:0|1:1) ;; *) exit 2;; esac
-case "$work" in ''|*[!0-9]*) exit 2;; esac
+case "$menu" in -1 | 0 | 1 | 2 | 3) ;; *) exit 2 ;; esac
+case "$uncapped:$maxitems" in 0:0 | 0:1 | 1:0 | 1:1) ;; *) exit 2 ;; esac
+case "$work" in '' | *[!0-9]*) exit 2 ;; esac
 [ "$work" -ge 1 ] && [ "$work" -le 24 ] || exit 2
-case "$fps" in 0|60) ;; *) exit 2;; esac
+case "$fps" in 0 | 60) ;; *) exit 2 ;; esac
 [ "$preset" != suite ] || [ "$duration" -le 45 ] || exit 2
 package=$(mktemp -d "${TMPDIR:-/tmp}/spo-package.XXXXXX")
 cleanup_local() {
-    case "$package" in */spo-package.*) rm -f "${package:?}/spo_demo" "$package/knulli_run_remote.sh" "$package/params" "$package/args" "$package/backdrop.bmp"; rmdir "$package";; esac
+    case "$package" in */spo-package.*)
+        rm -f "${package:?}/spo_demo" "$package/knulli_run_remote.sh" "$package/params" "$package/args" "$package/backdrop.bmp"
+        rmdir "$package"
+        ;;
+    esac
 }
 trap cleanup_local EXIT HUP INT TERM
 cp "${SPO_DEMO_BINARY:-build-aarch64/spo_demo}" "$package/spo_demo"
@@ -29,10 +33,13 @@ cp tools/knulli_run_remote.sh "$package/knulli_run_remote.sh"
 printf '%s %s %s %s %s %s %s %s\n' "$preset" "$mode" "$duration" "$menu" "$uncapped" "$maxitems" "$work" "$fps" > "$package/params"
 # SPO_DEMO_ARGS adds demo options; SPO_BACKDROP is a 24-bit BMP drawn behind the overlay.
 extra=${SPO_DEMO_ARGS:-}
-case "$extra" in *[!A-Za-z0-9_.\ =-]*) exit 2;; esac
+case "$extra" in *[!A-Za-z0-9_.\ =-]*) exit 2 ;; esac
 printf '%s\n' "$extra" > "$package/args"
 files="spo_demo knulli_run_remote.sh params args"
-if [ -n "${SPO_BACKDROP:-}" ]; then cp "$SPO_BACKDROP" "$package/backdrop.bmp"; files="$files backdrop.bmp"; fi
+if [ -n "${SPO_BACKDROP:-}" ]; then
+    cp "$SPO_BACKDROP" "$package/backdrop.bmp"
+    files="$files backdrop.bmp"
+fi
 # shellcheck disable=SC2016 # expands on the device
 remote='set -eu
 umask 077

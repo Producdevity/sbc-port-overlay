@@ -33,24 +33,45 @@ typedef struct {
     void *pointers[3];
 } audit;
 static void take(audit *a) {
-    static const GLenum ints[] = {
-        GL_ACTIVE_TEXTURE,         GL_TEXTURE_BINDING_2D,
-        GL_ARRAY_BUFFER_BINDING,   GL_MATRIX_MODE,                 GL_SHADE_MODEL,
-        GL_BLEND_SRC,              GL_BLEND_DST,                   GL_VERTEX_ARRAY_SIZE,
-        GL_VERTEX_ARRAY_TYPE,      GL_VERTEX_ARRAY_STRIDE,         GL_VERTEX_ARRAY_BUFFER_BINDING,
-        GL_COLOR_ARRAY_SIZE,       GL_COLOR_ARRAY_TYPE,            GL_COLOR_ARRAY_STRIDE,
-        GL_COLOR_ARRAY_BUFFER_BINDING, GL_TEXTURE_COORD_ARRAY_SIZE, GL_TEXTURE_COORD_ARRAY_TYPE,
-        GL_TEXTURE_COORD_ARRAY_STRIDE, GL_TEXTURE_COORD_ARRAY_BUFFER_BINDING};
-    static const GLenum env[] = {GL_TEXTURE_ENV_MODE, GL_COMBINE_RGB,   GL_COMBINE_ALPHA,
-                                 GL_SRC0_RGB,         GL_OPERAND0_RGB,  GL_SRC0_ALPHA,
-                                 GL_OPERAND0_ALPHA,   GL_SRC1_ALPHA,    GL_OPERAND1_ALPHA,
+    static const GLenum ints[] = {GL_ACTIVE_TEXTURE,
+                                  GL_TEXTURE_BINDING_2D,
+                                  GL_ARRAY_BUFFER_BINDING,
+                                  GL_MATRIX_MODE,
+                                  GL_SHADE_MODEL,
+                                  GL_BLEND_SRC,
+                                  GL_BLEND_DST,
+                                  GL_VERTEX_ARRAY_SIZE,
+                                  GL_VERTEX_ARRAY_TYPE,
+                                  GL_VERTEX_ARRAY_STRIDE,
+                                  GL_VERTEX_ARRAY_BUFFER_BINDING,
+                                  GL_COLOR_ARRAY_SIZE,
+                                  GL_COLOR_ARRAY_TYPE,
+                                  GL_COLOR_ARRAY_STRIDE,
+                                  GL_COLOR_ARRAY_BUFFER_BINDING,
+                                  GL_TEXTURE_COORD_ARRAY_SIZE,
+                                  GL_TEXTURE_COORD_ARRAY_TYPE,
+                                  GL_TEXTURE_COORD_ARRAY_STRIDE,
+                                  GL_TEXTURE_COORD_ARRAY_BUFFER_BINDING};
+    static const GLenum env[] = {GL_TEXTURE_ENV_MODE, GL_COMBINE_RGB,  GL_COMBINE_ALPHA,
+                                 GL_SRC0_RGB,         GL_OPERAND0_RGB, GL_SRC0_ALPHA,
+                                 GL_OPERAND0_ALPHA,   GL_SRC1_ALPHA,   GL_OPERAND1_ALPHA,
                                  GL_RGB_SCALE,        GL_ALPHA_SCALE};
-    static const GLenum caps[] = {GL_BLEND,        GL_DEPTH_TEST,          GL_CULL_FACE,
-                                  GL_SCISSOR_TEST, GL_STENCIL_TEST,        GL_ALPHA_TEST,
-                                  GL_FOG,          GL_LIGHTING,            GL_COLOR_LOGIC_OP,
-                                  GL_POLYGON_OFFSET_FILL, GL_SAMPLE_ALPHA_TO_COVERAGE,
-                                  GL_SAMPLE_COVERAGE, GL_CLIP_PLANE0,      GL_VERTEX_ARRAY,
-                                  GL_COLOR_ARRAY,  GL_TEXTURE_COORD_ARRAY};
+    static const GLenum caps[] = {GL_BLEND,
+                                  GL_DEPTH_TEST,
+                                  GL_CULL_FACE,
+                                  GL_SCISSOR_TEST,
+                                  GL_STENCIL_TEST,
+                                  GL_ALPHA_TEST,
+                                  GL_FOG,
+                                  GL_LIGHTING,
+                                  GL_COLOR_LOGIC_OP,
+                                  GL_POLYGON_OFFSET_FILL,
+                                  GL_SAMPLE_ALPHA_TO_COVERAGE,
+                                  GL_SAMPLE_COVERAGE,
+                                  GL_CLIP_PLANE0,
+                                  GL_VERTEX_ARRAY,
+                                  GL_COLOR_ARRAY,
+                                  GL_TEXTURE_COORD_ARRAY};
     size_t n = 0, b = 0;
     GLint active, client;
     memset(a, 0, sizeof(*a));
@@ -103,9 +124,17 @@ int main(void) {
     EGLSurface surface;
     EGLContext ctx;
     EGLint context_attrs[] = {EGL_CONTEXT_CLIENT_VERSION, 1, EGL_NONE};
-    EGLint config_attrs[] = {EGL_SURFACE_TYPE, EGL_PBUFFER_BIT, EGL_RENDERABLE_TYPE,
-                             EGL_OPENGL_ES_BIT, EGL_RED_SIZE, 8, EGL_GREEN_SIZE, 8, EGL_BLUE_SIZE,
-                             8, EGL_NONE};
+    EGLint config_attrs[] = {EGL_SURFACE_TYPE,
+                             EGL_PBUFFER_BIT,
+                             EGL_RENDERABLE_TYPE,
+                             EGL_OPENGL_ES_BIT,
+                             EGL_RED_SIZE,
+                             8,
+                             EGL_GREEN_SIZE,
+                             8,
+                             EGL_BLUE_SIZE,
+                             8,
+                             EGL_NONE};
     EGLint surface_attrs[] = {EGL_WIDTH, 640, EGL_HEIGHT, 480, EGL_NONE};
     spo_config config = {0};
     spo_overlay_settings o = {0};
