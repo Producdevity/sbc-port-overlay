@@ -231,8 +231,8 @@ static int detect(void) {
         screen.forced = 1;
         return 1;
     }
-    /* KMSDRM presents one window; the others route windows by title or by output. */
-    /* The SDL3 shim names itself "sdl2" and the SDL2 driver it sits on in
+    /* KMSDRM presents one window; the others route windows by title or by output.
+       The SDL3 shim names itself "sdl2" and the SDL2 driver it sits on in
        SDL3SHIM_SDL2_VIDEODRIVER. */
     if (driver && !strcmp(driver, "sdl2") &&
         env_equals("SDL3SHIM_SDL2_VIDEODRIVER", "wayland", "x11"))

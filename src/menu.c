@@ -383,19 +383,19 @@ static void tap(int x, int y) {
     else
         spo->cursor = row;
 }
-/* phase: 0 down, 1 move, 2 up. x and y are pixels of the surface the menu was laid out for. */
+/* x and y are pixels of the surface the menu was laid out for. */
 int32_t spo_ui_pointer(uint32_t phase, int32_t x, int32_t y) {
     const spo_hit *h;
     if (!spo || !spo->open || !spo->hit.valid)
         return 0;
     h = &spo->hit;
-    if (phase == 0) {
+    if (phase == SPO_TOUCH_DOWN) {
         spo->touch_down = 1;
         spo->touch_drag = 0;
         spo->touch_x = x;
         spo->touch_y = y;
         spo->touch_scroll = spo->scroll;
-    } else if (phase == 1 && spo->touch_down && h->rowh > 0) {
+    } else if (phase == SPO_TOUCH_MOVE && spo->touch_down && h->rowh > 0) {
         int dy = y - spo->touch_y, rows = spo_menu_rows(), top = rows - SPO_MENU_ROWS;
         if (dy > h->rowh / 2 || dy < -h->rowh / 2)
             spo->touch_drag = 1;
@@ -403,7 +403,7 @@ int32_t spo_ui_pointer(uint32_t phase, int32_t x, int32_t y) {
             int at = spo->touch_scroll - dy / h->rowh;
             spo->scroll = at < 0 ? 0 : at > top ? top : at;
         }
-    } else if (phase == 2 && spo->touch_down) {
+    } else if (phase == SPO_TOUCH_UP && spo->touch_down) {
         spo->touch_down = 0;
         if (!spo->touch_drag)
             tap(x, y);

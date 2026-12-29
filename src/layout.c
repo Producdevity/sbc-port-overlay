@@ -6,13 +6,10 @@
 #include <string.h>
 
 static const uint8_t palette[SPO_TONE_COUNT][3] = {
-    {240, 242, 244}, /* value */
-    {152, 162, 172}, /* label */
-    {124, 132, 140}, /* dim */
-    {98, 214, 126},  /* good */
-    {248, 200, 64},  /* warning */
-    {255, 90, 82},   /* bad */
-    {126, 197, 168}, /* accent */
+    [SPO_TONE_VALUE] = {240, 242, 244},  [SPO_TONE_LABEL] = {152, 162, 172},
+    [SPO_TONE_DIM] = {124, 132, 140},    [SPO_TONE_GOOD] = {98, 214, 126},
+    [SPO_TONE_WARN] = {248, 200, 64},    [SPO_TONE_BAD] = {255, 90, 82},
+    [SPO_TONE_ACCENT] = {126, 197, 168},
 };
 static const uint8_t panel_color[3] = {15, 19, 23}, highlight[3] = {40, 88, 108},
                      black[3] = {0, 0, 0}, rule[3] = {70, 80, 90};

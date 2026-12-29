@@ -15,8 +15,8 @@ typedef struct {
     size_t len;
 } span;
 
-/* Pads whose physical layout is verified, with the label-based bindings of a, b, x and y. */
 #define RIGHT_STICK "rightx:a2,righty:a3,"
+/* Pads whose physical layout is verified, with the label-based bindings of a, b, x and y. */
 static const struct {
     const char *guid, *face[FACES], *r3, *fn;
 } known_pads[] = {

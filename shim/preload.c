@@ -35,7 +35,7 @@ static SDL_Window *game_window;
 static _Thread_local int depth;
 static _Thread_local int presenting;
 static pthread_t game_thread;
-static int state; /* 0 not tried, 1 active, -1 failed */
+static enum { OVERLAY_UNTRIED, OVERLAY_ACTIVE, OVERLAY_FAILED } state;
 static void (*get_integerv)(unsigned, int *);
 static void (*bind_framebuffer)(unsigned, unsigned);
 
@@ -44,13 +44,13 @@ static void *resolve(const char *name, void *user) {
     return SDL_GL_GetProcAddress(name);
 }
 static void save_config(void) {
-    if (state == 1 && spo_config_dirty())
+    if (state == OVERLAY_ACTIVE && spo_config_dirty())
         spo_config_save();
 }
 static void start(SDL_Window *window) {
     spo_config config = {0};
     const char *settings = getenv("SPO_SETTINGS"), *name = getenv("SPO_PORT_NAME");
-    state = -1;
+    state = OVERLAY_FAILED;
     get_integerv = (void (*)(unsigned, int *))SDL_GL_GetProcAddress("glGetIntegerv");
     bind_framebuffer = (void (*)(unsigned, unsigned))SDL_GL_GetProcAddress("glBindFramebuffer");
     if (!get_integerv || !bind_framebuffer)
@@ -69,13 +69,13 @@ static void start(SDL_Window *window) {
     game_window = window;
     game_thread = pthread_self();
     atexit(save_config);
-    state = 1;
+    state = OVERLAY_ACTIVE;
 }
 static void draw(SDL_Window *window) {
-    if (!state && SDL_GL_GetCurrentContext())
+    if (state == OVERLAY_UNTRIED && SDL_GL_GetCurrentContext())
         start(window);
-    if (state == 1 && window == game_window && pthread_equal(pthread_self(), game_thread) &&
-        SDL_GL_GetCurrentContext()) {
+    if (state == OVERLAY_ACTIVE && window == game_window &&
+        pthread_equal(pthread_self(), game_thread) && SDL_GL_GetCurrentContext()) {
         int w = 0, h = 0, fbo = 0;
         SDL_GL_GetDrawableSize(window, &w, &h);
         get_integerv(GL_FRAMEBUFFER_BINDING, &fbo);
@@ -124,10 +124,10 @@ EXPORT int SDL_PollEvent(SDL_Event *event) {
     int r;
     NEXT(poll_fn, "SDL_PollEvent");
     depth++;
-    while ((r = fn(event)) && event && state == 1 && spo_handle_sdl_event(event))
+    while ((r = fn(event)) && event && state == OVERLAY_ACTIVE && spo_handle_sdl_event(event))
         ;
     depth--;
-    if (r && !depth && state == 1)
+    if (r && !depth && state == OVERLAY_ACTIVE)
         spo_map_sdl_event(event);
     return r;
 }
@@ -136,7 +136,8 @@ EXPORT int SDL_WaitEventTimeout(SDL_Event *event, int timeout) {
     Uint32 end = SDL_GetTicks() + (Uint32)timeout;
     NEXT(wait_fn, "SDL_WaitEventTimeout");
     depth++;
-    while ((r = fn(event, timeout)) && event && state == 1 && spo_handle_sdl_event(event)) {
+    while ((r = fn(event, timeout)) && event && state == OVERLAY_ACTIVE &&
+           spo_handle_sdl_event(event)) {
         if (timeout < 0)
             continue;
         if ((Sint32)(end - SDL_GetTicks()) <= 0) {
@@ -146,18 +147,18 @@ EXPORT int SDL_WaitEventTimeout(SDL_Event *event, int timeout) {
         timeout = (int)(end - SDL_GetTicks());
     }
     depth--;
-    if (r && !depth && state == 1)
+    if (r && !depth && state == OVERLAY_ACTIVE)
         spo_map_sdl_event(event);
     return r;
 }
 EXPORT int SDL_WaitEvent(SDL_Event *event) {
     return SDL_WaitEventTimeout(event, -1);
 }
-/* The menu owns the controller while it is open; applications that read state instead of events
-   must not see it. */
+/* Applications that read state instead of events must not see the controller while the menu is
+   open. */
 EXPORT Uint8 SDL_GameControllerGetButton(SDL_GameController *c, SDL_GameControllerButton b) {
     NEXT(button_fn, "SDL_GameControllerGetButton");
-    if (state != 1)
+    if (state != OVERLAY_ACTIVE)
         return fn(c, b);
     if (spo_input_captured())
         return 0;
@@ -165,12 +166,12 @@ EXPORT Uint8 SDL_GameControllerGetButton(SDL_GameController *c, SDL_GameControll
 }
 EXPORT Sint16 SDL_GameControllerGetAxis(SDL_GameController *c, SDL_GameControllerAxis a) {
     NEXT(axis_fn, "SDL_GameControllerGetAxis");
-    return state == 1 && spo_input_captured() ? 0 : fn(c, a);
+    return state == OVERLAY_ACTIVE && spo_input_captured() ? 0 : fn(c, a);
 }
 EXPORT const Uint8 *SDL_GetKeyboardState(int *count) {
     static const Uint8 none[SDL_NUM_SCANCODES];
     const Uint8 *keys;
     NEXT(keys_fn, "SDL_GetKeyboardState");
     keys = fn(count);
-    return state == 1 && spo_input_captured() ? none : keys;
+    return state == OVERLAY_ACTIVE && spo_input_captured() ? none : keys;
 }

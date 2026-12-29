@@ -78,8 +78,7 @@ static void push_button(SDL_GameControllerButton b, int up) {
     e.cbutton.button = (Uint8)b;
     assert(SDL_PushEvent(&e) == 1);
 }
-/* SDL 2.26 can return 0 from one SDL_PollEvent that follows a SDL_WaitEvent, with an event
-   queued. */
+/* SDL 2.26's SDL_PollEvent can return 0 once after SDL_WaitEvent with an event queued. */
 static int poll_event(SDL_Event *e) {
     int tries;
     for (tries = 0; tries < 5; tries++)

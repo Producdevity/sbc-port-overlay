@@ -230,7 +230,7 @@ static void hw_load_init(spo_sampler *sample) {
             return;
         }
 }
-/* Voltage and status are read before the current. */
+/* Sources are read in this order: the current's reading uses the voltage and the status. */
 static void power_init(spo_sampler *sample, const char *battery) {
     static const char *const suffixes[] = {"now", "avg"};
     char voltage[4096], current[4096];
